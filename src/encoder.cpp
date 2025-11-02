@@ -7,16 +7,32 @@
 #define ENCODER_B_PIN 19
 #define ENCODER_SW_PIN 12
 
+static uint16_t encoder_sensitivity = 1; // По умолчанию 1:1
+
 // -- Encoder
 EncButton enc(ENCODER_A_PIN, ENCODER_B_PIN, ENCODER_SW_PIN);
 
 static lv_indev_t *indev = nullptr;
 
+void encoder_set_sensitivity(uint16_t sensitivity) {
+    encoder_sensitivity = sensitivity;
+}
+
 void my_encoder_read(lv_indev_t *indev_drv, lv_indev_data_t *data) {
+    enc.tick();
+
     static int32_t last_counter = 0;
     int32_t current_counter = enc.counter;
 
-    data->enc_diff = current_counter - last_counter;
+    int32_t diff = (current_counter - last_counter) * encoder_sensitivity;
+
+    // Ограничение для предотвращения пропусков UI
+    if (diff > 4)
+        diff = 4;
+    if (diff < -4)
+        diff = -4;
+
+    data->enc_diff = diff;
     last_counter = current_counter;
 
     data->state = enc.pressing() ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
