@@ -33,8 +33,7 @@ void encoder_init() {
 void encoder_set_group(lv_group_t *g) {
     if (indev != nullptr && g != nullptr) {
         lv_indev_set_group(indev, g);
-        lv_group_set_wrap(g, true);  // Включаем переход с последнего на первый
-        
+
         Serial.print("Encoder group switched. Objects in group: ");
         Serial.println(lv_group_get_obj_count(g));
     } else {

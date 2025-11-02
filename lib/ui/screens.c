@@ -30,9 +30,13 @@ static void event_handler_cb_main_main(lv_event_t *e) {
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
     }
     
-    if (event == LV_EVENT_SCREEN_LOADED) {
+    if (event == LV_EVENT_SCREEN_LOAD_START) {
         e->user_data = (void *)0;
         action_encoder_screen_main(e);
+    }
+    if (event == LV_EVENT_SCREEN_LOAD_START) {
+        e->user_data = (void *)0;
+        flowPropagateValueLVGLEvent(flowState, 1, 0, e);
     }
 }
 
@@ -61,9 +65,13 @@ static void event_handler_cb_setup_setup(lv_event_t *e) {
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.forward_1);
     }
     
-    if (event == LV_EVENT_SCREEN_LOADED) {
+    if (event == LV_EVENT_SCREEN_LOAD_START) {
         e->user_data = (void *)0;
         action_encoder_screen_setup(e);
+    }
+    if (event == LV_EVENT_SCREEN_LOAD_START) {
+        e->user_data = (void *)0;
+        flowPropagateValueLVGLEvent(flowState, 1, 0, e);
     }
 }
 

@@ -42,9 +42,14 @@ void display_init() {
 }
 
 void display_update() {
-    uint32_t delay_ms = 5;
+    static uint32_t last_tick = 0;
+    const uint32_t LV_TICK_PERIOD_MS = 5;
+
     ui_tick();
-    lv_tick_inc(delay_ms);
-    lv_timer_handler(); // let the GUI do its work
-    delay(delay_ms);
+    lv_timer_handler();
+
+    if (millis() - last_tick >= LV_TICK_PERIOD_MS) {
+        lv_tick_inc(LV_TICK_PERIOD_MS);
+        last_tick = millis();
+    }
 }
