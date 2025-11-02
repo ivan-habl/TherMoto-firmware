@@ -4,8 +4,11 @@
 #include <Arduino.h>
 
 extern "C" void action_encoder_screen_main(lv_event_t *e) {
-    Serial.println("=== Screen Main Loaded Event ===");
+    Serial.println("=== Screen Main Loaded ===");
+    encoder_set_group(groups.encoder_group_screen_main);
+}
 
-    // Группа теперь устанавливается в main.cpp
-    Serial.println("Group is now set in main.cpp");
+extern "C" void action_encoder_screen_setup(lv_event_t *e) {
+    Serial.println("=== Screen Setup Loaded ===");
+    encoder_set_group(groups.encoder_group_screen_setup);
 }

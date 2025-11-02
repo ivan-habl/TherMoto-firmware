@@ -9,6 +9,7 @@ extern "C" {
 
 typedef struct _groups_t {
     lv_group_t *encoder_group_screen_main;
+    lv_group_t *encoder_group_screen_setup;
 } groups_t;
 
 extern groups_t groups;
@@ -17,18 +18,25 @@ void ui_create_groups();
 
 typedef struct _objects_t {
     lv_obj_t *main;
+    lv_obj_t *setup;
     lv_obj_t *forward;
+    lv_obj_t *back_1;
     lv_obj_t *back;
+    lv_obj_t *forward_1;
 } objects_t;
 
 extern objects_t objects;
 
 enum ScreensEnum {
     SCREEN_ID_MAIN = 1,
+    SCREEN_ID_SETUP = 2,
 };
 
 void create_screen_main();
 void tick_screen_main();
+
+void create_screen_setup();
+void tick_screen_setup();
 
 void tick_screen_by_id(enum ScreensEnum screenId);
 void tick_screen(int screen_index);

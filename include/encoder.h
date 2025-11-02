@@ -12,6 +12,7 @@ void encoder_init();
 void encoder_tick();
 int32_t encoder_get_value();
 lv_indev_t *encoder_get_indev();
+void encoder_set_group(lv_group_t *g);
 
 #ifdef __cplusplus
 }

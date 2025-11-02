@@ -20,7 +20,6 @@ void my_encoder_read(lv_indev_t *indev_drv, lv_indev_data_t *data) {
     last_counter = current_counter;
 
     data->state = enc.pressing() ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
-    // data->state = LV_INDEV_STATE_RELEASED; // Always released for now
 }
 
 void encoder_init() {
@@ -29,6 +28,23 @@ void encoder_init() {
     lv_indev_set_read_cb(indev, my_encoder_read);
 
     Serial.println("Encoder initialized");
+}
+
+void encoder_set_group(lv_group_t *g) {
+    if (indev != nullptr && g != nullptr) {
+        lv_indev_set_group(indev, g);
+        lv_group_set_wrap(g, true);  // Включаем переход с последнего на первый
+        
+        Serial.print("Encoder group switched. Objects in group: ");
+        Serial.println(lv_group_get_obj_count(g));
+    } else {
+        if (indev == nullptr) {
+            Serial.println("ERROR: Encoder indev is NULL!");
+        }
+        if (g == nullptr) {
+            Serial.println("ERROR: Group is NULL!");
+        }
+    }
 }
 
 lv_indev_t *encoder_get_indev() {
