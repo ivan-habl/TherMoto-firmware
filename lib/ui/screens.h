@@ -19,8 +19,8 @@ void ui_create_groups();
 typedef struct _objects_t {
     lv_obj_t *main;
     lv_obj_t *setup;
-    lv_obj_t *forward;
-    lv_obj_t *back_1;
+    lv_obj_t *to_settings_page;
+    lv_obj_t *to_main_page;
     lv_obj_t *back;
     lv_obj_t *forward_1;
 } objects_t;

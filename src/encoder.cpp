@@ -18,15 +18,13 @@ void encoder_set_sensitivity(uint16_t sensitivity) {
     encoder_sensitivity = sensitivity;
 }
 
+// Эта функция будет вызываться LVGL
 void my_encoder_read(lv_indev_t *indev_drv, lv_indev_data_t *data) {
-    enc.tick();
-
     static int32_t last_counter = 0;
     int32_t current_counter = enc.counter;
 
     int32_t diff = (current_counter - last_counter) * encoder_sensitivity;
 
-    // Ограничение для предотвращения пропусков UI
     if (diff > 4)
         diff = 4;
     if (diff < -4)
@@ -49,16 +47,8 @@ void encoder_init() {
 void encoder_set_group(lv_group_t *g) {
     if (indev != nullptr && g != nullptr) {
         lv_indev_set_group(indev, g);
-
         Serial.print("Encoder group switched. Objects in group: ");
         Serial.println(lv_group_get_obj_count(g));
-    } else {
-        if (indev == nullptr) {
-            Serial.println("ERROR: Encoder indev is NULL!");
-        }
-        if (g == nullptr) {
-            Serial.println("ERROR: Group is NULL!");
-        }
     }
 }
 
@@ -66,6 +56,7 @@ lv_indev_t *encoder_get_indev() {
     return indev;
 }
 
+// Эта функция будет вызываться из loop()
 void encoder_tick() {
     enc.tick();
 }

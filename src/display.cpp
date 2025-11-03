@@ -4,8 +4,7 @@
 
 static LGFX_ST7789V gfx;
 // Рекомендуемый размер: 1/10 экрана = 320*240/10 = 7680 пикселей
-// Но для лучшей производительности используем 1/5 или 1/3 экрана
-static lv_color_t buf[320 * 240 / 5]; // 15360 пикселей = 30720 байт (RGB565)
+static lv_color_t buf[320 * 240 / 10]; // 15360 пикселей = 30720 байт (RGB565)
 
 void my_disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map) {
     uint32_t w = (area->x2 - area->x1 + 1);
@@ -57,10 +56,9 @@ void display_init() {
 }
 
 void display_update() {
-    // UI логика ПЕРЕД обработкой таймеров
+    // Сначала обрабатываем логику UI, сгенерированную EEZ Studio
     ui_tick();
 
-    // lv_timer_handler_run_in_period() вызывает lv_timer_handler()
-    // только если прошло >= 5мс с последнего вызова
+    // Затем вызываем обработчик таймеров LVGL с фиксированным периодом
     lv_timer_handler_run_in_period(5);
 }

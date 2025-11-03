@@ -1,8 +1,5 @@
 #include "display.h"
 #include "encoder.h"
-extern "C" {
-#include "screens.h"
-}
 #include "ui.h"
 #include <Arduino.h>
 
@@ -11,29 +8,22 @@ void setup() {
     delay(2000);
 
     Serial.println("\n\n=== ESP32-C3 LVGL Start ===");
-    Serial.printf("Free heap: %d bytes\n", ESP.getFreeHeap());
 
     display_init();
-    Serial.printf("After display_init, free heap: %d bytes\n", ESP.getFreeHeap());
-
     encoder_init();
-    Serial.println("Encoder initialized");
-
-    ui_create_groups();
-    Serial.println("UI groups created");
-
     ui_init();
-    Serial.println("UI initialized");
 
-    lv_obj_invalidate(lv_screen_active());
-    lv_refr_now(NULL);
-
-    Serial.printf("Final free heap: %d bytes\n", ESP.getFreeHeap());
     Serial.println("=== Setup complete ===\n");
 }
 
 void loop() {
-    // Убираем encoder_tick() отсюда - теперь вызывается в my_encoder_read()
+    // Опрос энкодера (частый вызов важен для EncButton)
+    encoder_tick();
+
+    // Обновление дисплея и обработка таймеров LVGL
     display_update();
-    delay(1); // 1мс = 1000 Гц обновления
+
+    // Пауза, соответствующая периоду LVGL.
+    // Это более эффективный способ, чем vTaskDelay(1) в данном контексте.
+    vTaskDelay(5);
 }

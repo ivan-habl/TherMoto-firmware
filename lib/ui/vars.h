@@ -15,7 +15,7 @@ extern "C" {
 // Flow global variables
 
 enum FlowGlobalVariables {
-    FLOW_GLOBAL_VARIABLE_NONE
+    FLOW_GLOBAL_VARIABLE_G_ENCODER_EVENT_TYPE = 0
 };
 
 // Native global variables

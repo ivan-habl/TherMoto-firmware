@@ -24,8 +24,8 @@ static void event_handler_cb_main_main(lv_event_t *e) {
     if (event == LV_EVENT_SCREEN_LOAD_START) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.to_settings_page);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.back);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.forward);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
     }
@@ -34,13 +34,13 @@ static void event_handler_cb_main_main(lv_event_t *e) {
         e->user_data = (void *)0;
         action_encoder_screen_main(e);
     }
-    if (event == LV_EVENT_SCREEN_LOAD_START) {
+    if (event == LV_EVENT_CLICKED) {
         e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, 1, 0, e);
+        flowPropagateValueLVGLEvent(flowState, 1, 1, e);
     }
 }
 
-static void event_handler_cb_main_forward(lv_event_t *e) {
+static void event_handler_cb_main_to_settings_page(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
     (void)flowState;
@@ -61,7 +61,7 @@ static void event_handler_cb_setup_setup(lv_event_t *e) {
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
-        lv_group_add_obj(groups.encoder_group_screen_setup, objects.back_1);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.to_main_page);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.forward_1);
     }
     
@@ -69,13 +69,13 @@ static void event_handler_cb_setup_setup(lv_event_t *e) {
         e->user_data = (void *)0;
         action_encoder_screen_setup(e);
     }
-    if (event == LV_EVENT_SCREEN_LOAD_START) {
+    if (event == LV_EVENT_SCREEN_LOADED) {
         e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, 1, 0, e);
+        flowPropagateValueLVGLEvent(flowState, 1, 1, e);
     }
 }
 
-static void event_handler_cb_setup_back_1(lv_event_t *e) {
+static void event_handler_cb_setup_to_main_page(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
     (void)flowState;
@@ -116,12 +116,12 @@ void create_screen_main() {
             }
         }
         {
-            // forward
+            // to_settings_page
             lv_obj_t *obj = lv_button_create(parent_obj);
-            objects.forward = obj;
+            objects.to_settings_page = obj;
             lv_obj_set_pos(obj, 211, 180);
             lv_obj_set_size(obj, 100, 50);
-            lv_obj_add_event_cb(obj, event_handler_cb_main_forward, LV_EVENT_ALL, flowState);
+            lv_obj_add_event_cb(obj, event_handler_cb_main_to_settings_page, LV_EVENT_ALL, flowState);
             lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
@@ -164,12 +164,12 @@ void create_screen_setup() {
     {
         lv_obj_t *parent_obj = obj;
         {
-            // Back_1
+            // to_main_page
             lv_obj_t *obj = lv_button_create(parent_obj);
-            objects.back_1 = obj;
+            objects.to_main_page = obj;
             lv_obj_set_pos(obj, 13, 180);
             lv_obj_set_size(obj, 100, 50);
-            lv_obj_add_event_cb(obj, event_handler_cb_setup_back_1, LV_EVENT_ALL, flowState);
+            lv_obj_add_event_cb(obj, event_handler_cb_setup_to_main_page, LV_EVENT_ALL, flowState);
             lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
@@ -231,7 +231,7 @@ void ui_create_groups() {
 }
 
 static const char *screen_names[] = { "Main", "Setup" };
-static const char *object_names[] = { "main", "setup", "forward", "back_1", "back", "forward_1" };
+static const char *object_names[] = { "main", "setup", "to_settings_page", "to_main_page", "back", "forward_1" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 
