@@ -26,6 +26,8 @@ lv_indev_t *encoder_get_indev();
 void encoder_set_group(lv_group_t *g);
 void encoder_set_sensitivity(uint16_t sensitivity);
 
+extern lv_indev_t *my_indev;
+
 // Новые функции для обработки событий кнопки
 void encoder_set_button_callback(encoder_button_callback_t callback);
 encoder_event_t encoder_get_button_event();

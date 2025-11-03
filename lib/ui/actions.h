@@ -7,9 +7,8 @@
 extern "C" {
 #endif
 
-extern void action_encoder_screen_main(lv_event_t * e);
-extern void action_encoder_screen_setup(lv_event_t * e);
-extern void action_get_encoder_event_type(lv_event_t * e);
+extern void action_to_setup_screen(lv_event_t * e);
+extern void action_to_main_screen(lv_event_t * e);
 
 
 #ifdef __cplusplus

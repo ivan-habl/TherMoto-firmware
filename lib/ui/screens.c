@@ -16,7 +16,7 @@ static bool groups_created = false;
 objects_t objects;
 lv_obj_t *tick_value_change_obj;
 
-static void event_handler_cb_main_main(lv_event_t *e) {
+static void event_handler_cb_screen_main_screen_main(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
     (void)flowState;
@@ -24,23 +24,19 @@ static void event_handler_cb_main_main(lv_event_t *e) {
     if (event == LV_EVENT_SCREEN_LOAD_START) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.to_settings_page);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.back);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.key_temp_0);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.key_to_settings_page);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
     }
     
-    if (event == LV_EVENT_SCREEN_LOAD_START) {
+    if (event == LV_EVENT_SCREEN_LOADED) {
         e->user_data = (void *)0;
-        action_encoder_screen_main(e);
-    }
-    if (event == LV_EVENT_CLICKED) {
-        e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, 1, 1, e);
+        action_to_main_screen(e);
     }
 }
 
-static void event_handler_cb_main_to_settings_page(lv_event_t *e) {
+static void event_handler_cb_screen_main_key_to_settings_page(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
     (void)flowState;
@@ -51,7 +47,7 @@ static void event_handler_cb_main_to_settings_page(lv_event_t *e) {
     }
 }
 
-static void event_handler_cb_setup_setup(lv_event_t *e) {
+static void event_handler_cb_screen_setup_screen_setup(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
     (void)flowState;
@@ -61,21 +57,17 @@ static void event_handler_cb_setup_setup(lv_event_t *e) {
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
-        lv_group_add_obj(groups.encoder_group_screen_setup, objects.to_main_page);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.forward_1);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.key_to_main_page);
     }
     
-    if (event == LV_EVENT_SCREEN_LOAD_START) {
-        e->user_data = (void *)0;
-        action_encoder_screen_setup(e);
-    }
     if (event == LV_EVENT_SCREEN_LOADED) {
         e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, 1, 1, e);
+        action_to_setup_screen(e);
     }
 }
 
-static void event_handler_cb_setup_to_main_page(lv_event_t *e) {
+static void event_handler_cb_screen_setup_key_to_main_page(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
     (void)flowState;
@@ -86,20 +78,20 @@ static void event_handler_cb_setup_to_main_page(lv_event_t *e) {
     }
 }
 
-void create_screen_main() {
+void create_screen_screen_main() {
     void *flowState = getFlowState(0, 0);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
-    objects.main = obj;
+    objects.screen_main = obj;
     lv_obj_set_pos(obj, 0, 0);
     lv_obj_set_size(obj, 320, 240);
-    lv_obj_add_event_cb(obj, event_handler_cb_main_main, LV_EVENT_ALL, flowState);
+    lv_obj_add_event_cb(obj, event_handler_cb_screen_main_screen_main, LV_EVENT_ALL, flowState);
     {
         lv_obj_t *parent_obj = obj;
         {
-            // Back
+            // key_temp_0
             lv_obj_t *obj = lv_button_create(parent_obj);
-            objects.back = obj;
+            objects.key_temp_0 = obj;
             lv_obj_set_pos(obj, 10, 180);
             lv_obj_set_size(obj, 100, 50);
             lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
@@ -116,12 +108,12 @@ void create_screen_main() {
             }
         }
         {
-            // to_settings_page
+            // key_to_settings_page
             lv_obj_t *obj = lv_button_create(parent_obj);
-            objects.to_settings_page = obj;
+            objects.key_to_settings_page = obj;
             lv_obj_set_pos(obj, 211, 180);
             lv_obj_set_size(obj, 100, 50);
-            lv_obj_add_event_cb(obj, event_handler_cb_main_to_settings_page, LV_EVENT_ALL, flowState);
+            lv_obj_add_event_cb(obj, event_handler_cb_screen_main_key_to_settings_page, LV_EVENT_ALL, flowState);
             lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
@@ -145,31 +137,31 @@ void create_screen_main() {
         }
     }
     
-    tick_screen_main();
+    tick_screen_screen_main();
 }
 
-void tick_screen_main() {
+void tick_screen_screen_main() {
     void *flowState = getFlowState(0, 0);
     (void)flowState;
 }
 
-void create_screen_setup() {
+void create_screen_screen_setup() {
     void *flowState = getFlowState(0, 1);
     (void)flowState;
     lv_obj_t *obj = lv_obj_create(0);
-    objects.setup = obj;
+    objects.screen_setup = obj;
     lv_obj_set_pos(obj, 0, 0);
     lv_obj_set_size(obj, 320, 240);
-    lv_obj_add_event_cb(obj, event_handler_cb_setup_setup, LV_EVENT_ALL, flowState);
+    lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_screen_setup, LV_EVENT_ALL, flowState);
     {
         lv_obj_t *parent_obj = obj;
         {
-            // to_main_page
+            // key_to_main_page
             lv_obj_t *obj = lv_button_create(parent_obj);
-            objects.to_main_page = obj;
+            objects.key_to_main_page = obj;
             lv_obj_set_pos(obj, 13, 180);
             lv_obj_set_size(obj, 100, 50);
-            lv_obj_add_event_cb(obj, event_handler_cb_setup_to_main_page, LV_EVENT_ALL, flowState);
+            lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_key_to_main_page, LV_EVENT_ALL, flowState);
             lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
@@ -212,10 +204,10 @@ void create_screen_setup() {
         }
     }
     
-    tick_screen_setup();
+    tick_screen_screen_setup();
 }
 
-void tick_screen_setup() {
+void tick_screen_screen_setup() {
     void *flowState = getFlowState(0, 1);
     (void)flowState;
 }
@@ -230,15 +222,15 @@ void ui_create_groups() {
     }
 }
 
-static const char *screen_names[] = { "Main", "Setup" };
-static const char *object_names[] = { "main", "setup", "to_settings_page", "to_main_page", "back", "forward_1" };
+static const char *screen_names[] = { "screen_main", "screen_setup" };
+static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "key_to_main_page", "key_temp_0", "forward_1" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 
 typedef void (*tick_screen_func_t)();
 tick_screen_func_t tick_screen_funcs[] = {
-    tick_screen_main,
-    tick_screen_setup,
+    tick_screen_screen_main,
+    tick_screen_screen_setup,
 };
 void tick_screen(int screen_index) {
     tick_screen_funcs[screen_index]();
@@ -258,6 +250,6 @@ void create_screens() {
     lv_theme_t *theme = lv_theme_default_init(dispp, lv_palette_main(LV_PALETTE_BLUE), lv_palette_main(LV_PALETTE_RED), false, LV_FONT_DEFAULT);
     lv_disp_set_theme(dispp, theme);
     
-    create_screen_main();
-    create_screen_setup();
+    create_screen_screen_main();
+    create_screen_screen_setup();
 }

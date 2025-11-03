@@ -17,26 +17,26 @@ extern groups_t groups;
 void ui_create_groups();
 
 typedef struct _objects_t {
-    lv_obj_t *main;
-    lv_obj_t *setup;
-    lv_obj_t *to_settings_page;
-    lv_obj_t *to_main_page;
-    lv_obj_t *back;
+    lv_obj_t *screen_main;
+    lv_obj_t *screen_setup;
+    lv_obj_t *key_to_settings_page;
+    lv_obj_t *key_to_main_page;
+    lv_obj_t *key_temp_0;
     lv_obj_t *forward_1;
 } objects_t;
 
 extern objects_t objects;
 
 enum ScreensEnum {
-    SCREEN_ID_MAIN = 1,
-    SCREEN_ID_SETUP = 2,
+    SCREEN_ID_SCREEN_MAIN = 1,
+    SCREEN_ID_SCREEN_SETUP = 2,
 };
 
-void create_screen_main();
-void tick_screen_main();
+void create_screen_screen_main();
+void tick_screen_screen_main();
 
-void create_screen_setup();
-void tick_screen_setup();
+void create_screen_screen_setup();
+void tick_screen_screen_setup();
 
 void tick_screen_by_id(enum ScreensEnum screenId);
 void tick_screen(int screen_index);

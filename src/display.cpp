@@ -28,11 +28,6 @@ void display_init() {
     gfx.setRotation(2);
     gfx.setBrightness(255);
 
-    gfx.fillScreen(TFT_RED);
-    delay(500);
-    gfx.fillScreen(TFT_BLACK);
-    Serial.println("Display init: Hardware test OK");
-
     lv_init();
     Serial.println("Display init: LVGL initialized");
 
