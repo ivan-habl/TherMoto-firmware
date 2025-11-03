@@ -24,8 +24,8 @@ static void event_handler_cb_screen_main_screen_main(lv_event_t *e) {
     if (event == LV_EVENT_SCREEN_LOAD_START) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.key_temp_0);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.key_to_settings_page);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.key_temp_0);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
     }
