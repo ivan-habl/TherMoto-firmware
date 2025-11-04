@@ -1,7 +1,10 @@
 #include "display.h"
 #include "encoder.h"
+#include "screens.h"
 #include "ui.h"
 #include <Arduino.h>
+
+extern groups_t groups;
 
 void setup() {
     Serial.begin(115200);
@@ -12,6 +15,7 @@ void setup() {
     display_init();
     encoder_init();
     ui_init();
+    encoder_set_group(groups.encoder_group_screen_main);
 
     Serial.println("=== Setup complete ===\n");
 }
