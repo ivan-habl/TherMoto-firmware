@@ -134,6 +134,14 @@ void create_screen_screen_main() {
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "Главный экран");
         }
+        {
+            lv_obj_t *obj = lv_label_create(parent_obj);
+            objects.obj0 = obj;
+            lv_obj_set_pos(obj, 120, 88);
+            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_label_set_text(obj, "");
+        }
     }
     
     tick_screen_screen_main();
@@ -142,6 +150,15 @@ void create_screen_screen_main() {
 void tick_screen_screen_main() {
     void *flowState = getFlowState(0, 0);
     (void)flowState;
+    {
+        const char *new_val = evalTextProperty(flowState, 6, 3, "Failed to evaluate Text in Label widget");
+        const char *cur_val = lv_label_get_text(objects.obj0);
+        if (strcmp(new_val, cur_val) != 0) {
+            tick_value_change_obj = objects.obj0;
+            lv_label_set_text(objects.obj0, new_val);
+            tick_value_change_obj = NULL;
+        }
+    }
 }
 
 void create_screen_screen_setup() {
@@ -220,7 +237,7 @@ void ui_create_groups() {
 }
 
 static const char *screen_names[] = { "screen_main", "screen_setup" };
-static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "key_to_main_page", "key_temp_0", "forward_1" };
+static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "key_to_main_page", "key_temp_0", "obj0", "forward_1" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 

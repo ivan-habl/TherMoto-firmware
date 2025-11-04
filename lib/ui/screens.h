@@ -22,6 +22,7 @@ typedef struct _objects_t {
     lv_obj_t *key_to_settings_page;
     lv_obj_t *key_to_main_page;
     lv_obj_t *key_temp_0;
+    lv_obj_t *obj0;
     lv_obj_t *forward_1;
 } objects_t;
 

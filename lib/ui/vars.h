@@ -20,6 +20,8 @@ enum FlowGlobalVariables {
 
 // Native global variables
 
+extern float get_var_temperature_ma6675();
+extern void set_var_temperature_ma6675(float value);
 
 
 #ifdef __cplusplus
