@@ -86,6 +86,7 @@ void create_screen_screen_main() {
     lv_obj_set_pos(obj, 0, 0);
     lv_obj_set_size(obj, 320, 240);
     lv_obj_add_event_cb(obj, event_handler_cb_screen_main_screen_main, LV_EVENT_ALL, flowState);
+    lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
     {
         lv_obj_t *parent_obj = obj;
         {
@@ -94,7 +95,6 @@ void create_screen_screen_main() {
             objects.key_temp_0 = obj;
             lv_obj_set_pos(obj, 10, 180);
             lv_obj_set_size(obj, 100, 50);
-            lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;
@@ -114,7 +114,6 @@ void create_screen_screen_main() {
             lv_obj_set_pos(obj, 211, 180);
             lv_obj_set_size(obj, 100, 50);
             lv_obj_add_event_cb(obj, event_handler_cb_screen_main_key_to_settings_page, LV_EVENT_ALL, flowState);
-            lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;
@@ -162,7 +161,6 @@ void create_screen_screen_setup() {
             lv_obj_set_pos(obj, 13, 180);
             lv_obj_set_size(obj, 100, 50);
             lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_key_to_main_page, LV_EVENT_ALL, flowState);
-            lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;
@@ -182,7 +180,6 @@ void create_screen_screen_setup() {
             objects.forward_1 = obj;
             lv_obj_set_pos(obj, 209, 180);
             lv_obj_set_size(obj, 100, 50);
-            lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;

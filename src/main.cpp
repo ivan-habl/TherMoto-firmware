@@ -21,13 +21,11 @@ void setup() {
 }
 
 void loop() {
-    // Опрос энкодера (частый вызов важен для EncButton)
+    // Опрос энкодера (EncButton требует регулярного polling)
     encoder_tick();
 
-    // Обновление дисплея и обработка таймеров LVGL
+    // Обновление дисплея и LVGL таймеров
+    // lv_timer_handler_run_in_period(5) внутри display_update()
+    // уже управляет периодом обработки, vTaskDelay не нужен
     display_update();
-
-    // Пауза, соответствующая периоду LVGL.
-    // Это более эффективный способ, чем vTaskDelay(1) в данном контексте.
-    vTaskDelay(5);
 }
