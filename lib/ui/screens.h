@@ -20,10 +20,19 @@ typedef struct _objects_t {
     lv_obj_t *screen_main;
     lv_obj_t *screen_setup;
     lv_obj_t *key_to_settings_page;
+    lv_obj_t *switch_stune_screen_main;
     lv_obj_t *key_to_main_page;
-    lv_obj_t *key_temp_0;
+    lv_obj_t *gouge_setpoint_temperature_screen_main;
+    lv_obj_t *key_start_heating;
     lv_obj_t *obj0;
-    lv_obj_t *forward_1;
+    lv_obj_t *key_stop_heating;
+    lv_obj_t *obj1;
+    lv_obj_t *obj2;
+    lv_obj_t *obj3;
+    lv_obj_t *obj4;
+    lv_obj_t *kp;
+    lv_obj_t *kp_1;
+    lv_obj_t *kp_2;
 } objects_t;
 
 extern objects_t objects;

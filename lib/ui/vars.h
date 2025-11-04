@@ -22,6 +22,18 @@ enum FlowGlobalVariables {
 
 extern float get_var_temperature_ma6675();
 extern void set_var_temperature_ma6675(float value);
+extern int32_t get_var_setpoint_temperature();
+extern void set_var_setpoint_temperature(int32_t value);
+extern bool get_var_toggle_stune();
+extern void set_var_toggle_stune(bool value);
+extern float get_var_pid_kp();
+extern void set_var_pid_kp(float value);
+extern float get_var_pid_ki();
+extern void set_var_pid_ki(float value);
+extern float get_var_pid_kd();
+extern void set_var_pid_kd(float value);
+extern int32_t get_var_pid_out();
+extern void set_var_pid_out(int32_t value);
 
 
 #ifdef __cplusplus

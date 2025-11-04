@@ -1,10 +1,10 @@
 #include "vars.h"
 
-float temperature_ma6675;
+// ============================================================================
+// Native Variables - Temperature Sensor
+// ============================================================================
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+float temperature_ma6675;
 
 float get_var_temperature_ma6675() {
     return temperature_ma6675;
@@ -14,6 +14,81 @@ void set_var_temperature_ma6675(float value) {
     temperature_ma6675 = value;
 }
 
-#ifdef __cplusplus
+// ============================================================================
+// Native Variables - Setpoint Temperature
+// ============================================================================
+
+int32_t setpoint_temperature;
+
+int32_t get_var_setpoint_temperature() {
+    return setpoint_temperature;
 }
-#endif
+
+void set_var_setpoint_temperature(int32_t value) {
+    setpoint_temperature = value;
+}
+
+// ============================================================================
+// Native Variables - sTune Integration
+// ============================================================================
+// UI-controlled toggle for autotune and persistent PID coefficients storage
+
+bool toggle_stune = false;
+
+bool get_var_toggle_stune() {
+    return toggle_stune;
+}
+
+void set_var_toggle_stune(bool value) {
+    toggle_stune = value;
+}
+
+// ============================================================================
+// Native Variables - PID Coefficients
+// ============================================================================
+// Stores last tuned PID coefficients for UI display and reuse on next boot.
+// Initialized to 0.0f to indicate "not set" (fallback to defaults in code).
+
+float pid_kp = 0.0f;
+float pid_ki = 0.0f;
+float pid_kd = 0.0f;
+
+float get_var_pid_kp() {
+    return pid_kp;
+}
+
+void set_var_pid_kp(float value) {
+    pid_kp = value;
+}
+
+float get_var_pid_ki() {
+    return pid_ki;
+}
+
+void set_var_pid_ki(float value) {
+    pid_ki = value;
+}
+
+float get_var_pid_kd() {
+    return pid_kd;
+}
+
+void set_var_pid_kd(float value) {
+    pid_kd = value;
+}
+
+// ============================================================================
+// Native Variables - PID Output (SSR State)
+// ============================================================================
+// Displays current PID controller output to SSR (Solid State Relay).
+// Range: 0 (SSR off) to 255 (SSR fully on/max duty cycle).
+
+int32_t pid_out = 0;
+
+int32_t get_var_pid_out() {
+    return pid_out;
+}
+
+void set_var_pid_out(int32_t value) {
+    pid_out = value;
+}
