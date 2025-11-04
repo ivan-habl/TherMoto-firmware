@@ -3,6 +3,7 @@
 #include "max6675_sensor.h"
 #include "pid_controller.h"
 #include "screens.h"
+#include "teleplot.h"
 #include "ui.h"
 #include <Arduino.h>
 
@@ -21,6 +22,9 @@ void setup() {
     encoder_set_group(groups.encoder_group_screen_main);
 
     // Инициализация ПИД-регулятора (SSR на GPIO01, QuickPID)
+
+    // Инициализация Teleplot для вывода графиков
+    teleplot_init();
     pid_setup();
 
     Serial.println("=== Setup complete ===\n");

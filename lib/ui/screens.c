@@ -334,7 +334,7 @@ void create_screen_screen_setup() {
             // key_to_main_page
             lv_obj_t *obj = lv_button_create(parent_obj);
             objects.key_to_main_page = obj;
-            lv_obj_set_pos(obj, 13, 180);
+            lv_obj_set_pos(obj, 216, 186);
             lv_obj_set_size(obj, 100, 50);
             lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_key_to_main_page, LV_EVENT_ALL, flowState);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);

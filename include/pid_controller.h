@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 void pid_setup();
+void pid_reset_emergency();
 void pid_loop();
 
 #ifdef __cplusplus

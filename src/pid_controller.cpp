@@ -1,4 +1,5 @@
 #include "pid_controller.h"
+#include "teleplot.h"
 #include "vars.h"
 #include <Arduino.h>
 #include <QuickPID.h>
@@ -15,6 +16,9 @@ float get_var_pid_ki();
 void set_var_pid_ki(float v);
 float get_var_pid_kd();
 void set_var_pid_kd(float v);
+
+int32_t get_var_pid_out();
+void set_var_pid_out(int32_t value);
 }
 
 // SSR pin on GPIO01
@@ -66,6 +70,14 @@ void set_var_pid_kd(float v);
 #define STUNE_TEMP_LIMIT 350.0f
 #endif
 
+// Safety limits
+#ifndef MAX_SENSOR_ERROR_TIME_MS
+#define MAX_SENSOR_ERROR_TIME_MS 5000UL // 5 sec without valid data = emergency
+#endif
+#ifndef ABSOLUTE_MAX_TEMP
+#define ABSOLUTE_MAX_TEMP 380.0f // Absolute maximum temperature before emergency stop
+#endif
+
 // Process variables
 static float input = 0.0f;
 static float output = 0.0f;
@@ -82,6 +94,11 @@ static uint8_t stune_debounce = 1;
 
 // Time window for SSR
 static unsigned long windowStart = 0;
+
+// Emergency stop state
+static unsigned long last_valid_temp_time = 0;
+static bool emergency_stop = false;
+static uint32_t consecutive_sensor_errors = 0;
 
 static void stune_configure() {
     tuner.SetControllerAction(sTune::directIP);
@@ -105,6 +122,7 @@ static void stune_begin() {
     pid.SetMode(QuickPID::Control::manual);
     output = 0.0f;
     digitalWrite(SSR_PIN, LOW);
+    Serial.println("🔧 Autotune started");
 }
 
 static void stune_finish_apply(float Kp, float Ki, float Kd) {
@@ -121,6 +139,8 @@ static void stune_finish_apply(float Kp, float Ki, float Kd) {
     stune_active = false;
     set_var_toggle_stune(false);
     digitalWrite(SSR_PIN, LOW);
+
+    Serial.printf("✅ Autotune complete: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", Kp, Ki, Kd);
 }
 
 void pid_setup() {
@@ -135,33 +155,83 @@ void pid_setup() {
     float KdS = get_var_pid_kd();
     if (KpS > 0.0f || KiS > 0.0f || KdS > 0.0f) {
         pid.SetTunings(KpS, KiS, KdS);
+        Serial.printf("PID: Using stored tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", KpS, KiS, KdS);
     } else {
         pid.SetTunings(PID_KP, PID_KI, PID_KD);
+        Serial.printf("PID: Using default tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", PID_KP, PID_KI, PID_KD);
     }
     pid.SetOutputLimits(0.0f, (float)PID_WINDOW_MS);
     pid.SetSampleTimeUs((uint32_t)PID_SAMPLE_MS * 1000UL);
     pid.SetMode(QuickPID::Control::automatic);
 
     windowStart = millis();
+    last_valid_temp_time = millis();
 }
 
 static inline bool sensor_valid(float t) {
     return t > -100.0f && isfinite(t);
 }
 
+void pid_reset_emergency() {
+    emergency_stop = false;
+    consecutive_sensor_errors = 0;
+    last_valid_temp_time = millis();
+    Serial.println("✓ Emergency stop reset");
+}
+
 void pid_loop() {
     float pv = get_var_temperature_ma6675();
+
+    // Check sensor validity
     if (!sensor_valid(pv)) {
+        consecutive_sensor_errors++;
+
+        // Immediate shutdown
         digitalWrite(SSR_PIN, LOW);
+        set_var_pid_out(0);
         windowStart = millis();
+
+        // Emergency stop if sensor error persists
+        if ((millis() - last_valid_temp_time) > MAX_SENSOR_ERROR_TIME_MS) {
+            if (!emergency_stop) {
+                emergency_stop = true;
+                Serial.printf("🚨 EMERGENCY STOP: Sensor failure > %lu ms (%lu consecutive errors)\n",
+                              MAX_SENSOR_ERROR_TIME_MS, consecutive_sensor_errors);
+            }
+        }
         return;
     }
+
+    // Reset error counter on successful read
+    last_valid_temp_time = millis();
+    consecutive_sensor_errors = 0;
 
     input = pv;
     setpoint = (float)get_var_setpoint_temperature();
 
+    // Check for absolute maximum temperature violation
+    if (input > ABSOLUTE_MAX_TEMP) {
+        if (!emergency_stop) {
+            emergency_stop = true;
+            digitalWrite(SSR_PIN, LOW);
+            set_var_pid_out(0);
+            Serial.printf("🚨 EMERGENCY STOP: Temperature %.1f°C exceeds limit %.1f°C\n",
+                          input, ABSOLUTE_MAX_TEMP);
+        }
+    }
+
+    // Keep SSR off during emergency stop
+    if (emergency_stop) {
+        digitalWrite(SSR_PIN, LOW);
+        set_var_pid_out(0);
+        // Emergency stop can only be reset manually via pid_reset_emergency()
+        return;
+    }
+
     if (setpoint <= 0.0f) {
         digitalWrite(SSR_PIN, LOW);
+        set_var_pid_out(0);
+        pid.Reset(); // Reset PID integral and derivative terms
         windowStart = millis();
         return;
     }
@@ -194,10 +264,29 @@ void pid_loop() {
             pid.Compute();
             break;
         }
+        // Update UI during autotune
+        int32_t duty_percent = (int32_t)((output / (float)PID_WINDOW_MS) * 100.0f);
+
+        // Вывод данных в Teleplot во время автотюна
+        // P, I, D составляющие неактивны во время автотюна
+        float output_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
+        teleplot_update_pid(setpoint, input, output_percent, 0.0f, 0.0f, 0.0f);
+        set_var_pid_out(duty_percent);
         return;
     }
 
     // Normal QuickPID time-proportional control
+
+    // Вывод данных в Teleplot для визуализации графиков
+    // QuickPID предоставляет методы для получения отдельных составляющих
+    float p_term = pid.GetPterm();
+    float i_term = pid.GetIterm();
+    float d_term = pid.GetDterm();
+
+    // Конвертируем output в проценты для наглядности
+    float output_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
+
+    teleplot_update_pid(setpoint, input, output_percent, p_term, i_term, d_term);
     pid.Compute();
 
     unsigned long now = millis();
@@ -211,4 +300,8 @@ void pid_loop() {
     unsigned long onTime = (unsigned long)output;
     bool on = ((now - windowStart) < onTime);
     digitalWrite(SSR_PIN, on ? HIGH : LOW);
+
+    // Update UI variable for SSR duty cycle display (%)
+    int32_t duty_percent = (int32_t)((output / (float)PID_WINDOW_MS) * 100.0f);
+    set_var_pid_out(duty_percent);
 }

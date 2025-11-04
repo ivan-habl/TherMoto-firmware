@@ -4,7 +4,7 @@
 // Native Variables - Temperature Sensor
 // ============================================================================
 
-float temperature_ma6675;
+volatile float temperature_ma6675;
 
 float get_var_temperature_ma6675() {
     return temperature_ma6675;
@@ -18,7 +18,7 @@ void set_var_temperature_ma6675(float value) {
 // Native Variables - Setpoint Temperature
 // ============================================================================
 
-int32_t setpoint_temperature;
+volatile int32_t setpoint_temperature;
 
 int32_t get_var_setpoint_temperature() {
     return setpoint_temperature;
@@ -33,7 +33,7 @@ void set_var_setpoint_temperature(int32_t value) {
 // ============================================================================
 // UI-controlled toggle for autotune and persistent PID coefficients storage
 
-bool toggle_stune = false;
+volatile bool toggle_stune = false;
 
 bool get_var_toggle_stune() {
     return toggle_stune;
@@ -49,9 +49,9 @@ void set_var_toggle_stune(bool value) {
 // Stores last tuned PID coefficients for UI display and reuse on next boot.
 // Initialized to 0.0f to indicate "not set" (fallback to defaults in code).
 
-float pid_kp = 0.0f;
-float pid_ki = 0.0f;
-float pid_kd = 0.0f;
+volatile float pid_kp = 0.0f;
+volatile float pid_ki = 0.0f;
+volatile float pid_kd = 0.0f;
 
 float get_var_pid_kp() {
     return pid_kp;
@@ -83,7 +83,7 @@ void set_var_pid_kd(float value) {
 // Displays current PID controller output to SSR (Solid State Relay).
 // Range: 0 (SSR off) to 255 (SSR fully on/max duty cycle).
 
-int32_t pid_out = 0;
+volatile int32_t pid_out = 0;
 
 int32_t get_var_pid_out() {
     return pid_out;
