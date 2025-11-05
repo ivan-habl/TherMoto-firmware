@@ -38,6 +38,10 @@ extern bool get_var_toggle_heater();
 extern void set_var_toggle_heater(bool value);
 extern int32_t get_var_stune_status();
 extern void set_var_stune_status(int32_t value);
+extern float get_var_pid_duty_percent();
+extern void set_var_pid_duty_percent(float value);
+extern bool get_var_pid_reset_emergency();
+extern void set_var_pid_reset_emergency(bool value);
 
 
 #ifdef __cplusplus

@@ -123,3 +123,35 @@ int32_t get_var_stune_status() {
 void set_var_stune_status(int32_t value) {
     stune_status = value;
 }
+
+// ============================================================================
+// Native Variables - PID Duty Percent
+// ============================================================================
+// Displays current SSR duty cycle as percentage (0-100%).
+// More user-friendly than raw pid_out value.
+
+volatile float pid_duty_percent = 0.0f;
+
+float get_var_pid_duty_percent() {
+    return pid_duty_percent;
+}
+
+void set_var_pid_duty_percent(float value) {
+    pid_duty_percent = value;
+}
+
+// ============================================================================
+// Native Variables - Emergency Reset Request Flag
+// ============================================================================
+// UI-controlled flag to request emergency stop reset.
+// Set to true from UI to trigger reset, cleared automatically by PID controller.
+
+volatile bool reset_emergency_flag = false;
+
+bool get_var_pid_reset_emergency() {
+    return reset_emergency_flag;
+}
+
+void set_var_pid_reset_emergency(bool value) {
+    reset_emergency_flag = value;
+}

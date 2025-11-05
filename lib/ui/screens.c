@@ -234,6 +234,14 @@ void create_screen_screen_main() {
             lv_obj_set_style_text_color(obj, lv_color_hex(0xff0fff00), LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "");
         }
+        {
+            lv_obj_t *obj = lv_label_create(parent_obj);
+            objects.obj4 = obj;
+            lv_obj_set_pos(obj, 258, 124);
+            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_label_set_text(obj, "");
+        }
     }
     
     tick_screen_screen_main();
@@ -306,6 +314,15 @@ void tick_screen_screen_main() {
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.obj1;
             lv_label_set_text(objects.obj1, new_val);
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        const char *new_val = evalTextProperty(flowState, 13, 3, "Failed to evaluate Text in Label widget");
+        const char *cur_val = lv_label_get_text(objects.obj4);
+        if (strcmp(new_val, cur_val) != 0) {
+            tick_value_change_obj = objects.obj4;
+            lv_label_set_text(objects.obj4, new_val);
             tick_value_change_obj = NULL;
         }
     }
@@ -423,7 +440,7 @@ void ui_create_groups() {
 }
 
 static const char *screen_names[] = { "screen_main", "screen_setup" };
-static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "switch_stune_screen_main", "toggle_heater_screen_main", "key_to_main_page", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "obj2", "obj3", "kp", "kp_1", "kp_2" };
+static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "switch_stune_screen_main", "toggle_heater_screen_main", "key_to_main_page", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "obj2", "obj3", "obj4", "kp", "kp_1", "kp_2" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 

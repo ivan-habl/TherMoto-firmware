@@ -6,6 +6,7 @@
 #include "teleplot.h"
 #include "ui.h"
 #include <Arduino.h>
+#include <esp_task_wdt.h>
 
 extern groups_t groups;
 
@@ -14,6 +15,15 @@ void setup() {
     delay(2000);
 
     Serial.println("\n\n=== ESP32-C3 LVGL Start ===");
+
+    // Initialize Hardware Watchdog Timer (10 seconds timeout)
+    esp_task_wdt_config_t wdt_config = {
+        .timeout_ms = 10000, // 10 seconds
+        .idle_core_mask = 0,
+        .trigger_panic = true};
+    esp_task_wdt_init(&wdt_config);
+    esp_task_wdt_add(NULL); // Add current task to WDT
+    Serial.println("Hardware Watchdog: Enabled (10s timeout)");
 
     display_init();
     encoder_init();
@@ -31,6 +41,9 @@ void setup() {
 }
 
 void loop() {
+    // Reset watchdog at the start of each loop iteration
+    esp_task_wdt_reset();
+
     // Опрос энкодера (EncButton требует регулярного polling)
     encoder_tick();
     loop_max6675();

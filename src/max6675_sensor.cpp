@@ -2,6 +2,7 @@
 #include "max6675.h"
 #include "vars.h"
 #include <Arduino.h>
+#include <Preferences.h>
 
 // GPIOs for software SPI
 #define SCK_PIN 5
@@ -15,10 +16,43 @@ static uint32_t consecutive_errors = 0;
 static unsigned long last_error_log = 0;
 static unsigned long last_success_log = 0;
 
+// Temperature offset for calibration (°C)
+static float sensor_offset = 0.0f;
+static Preferences prefs;
+
+// Load sensor offset from NVS
+static void load_sensor_offset() {
+    prefs.begin("sensor", true); // read-only
+    sensor_offset = prefs.getFloat("offset", 0.0f);
+    prefs.end();
+
+    if (sensor_offset != 0.0f) {
+        Serial.printf("✓ MAX6675 calibration offset loaded: %.2f°C\n", sensor_offset);
+    }
+}
+
+// Save sensor offset to NVS
+void save_sensor_offset(float offset) {
+    sensor_offset = offset;
+    prefs.begin("sensor", false);
+    prefs.putFloat("offset", offset);
+    prefs.end();
+    Serial.printf("✓ MAX6675 calibration offset saved: %.2f°C\n", offset);
+}
+
+// Get current sensor offset
+float get_sensor_offset() {
+    return sensor_offset;
+}
+
 void setup_max6675() {
     // We can add a small delay to allow the sensor to stabilize.
     delay(500);
     thermocouple.begin();
+
+    // Load calibration offset from NVS
+    load_sensor_offset();
+
     Serial.println("MAX6675 sensor initialized");
 }
 
@@ -28,7 +62,8 @@ void loop_max6675() {
     float temp;
 
     if (status == STATUS_OK) {
-        temp = thermocouple.getCelsius();
+        // Apply calibration offset
+        temp = thermocouple.getCelsius() + sensor_offset;
 
         // Reset error counter on successful read
         if (consecutive_errors > 0) {

@@ -3,8 +3,10 @@
 #include "ui.h"
 
 static LGFX_ST7789V gfx;
-// Рекомендуемый размер: 1/10 экрана = 320*240/10 = 7680 пикселей
-static lv_color_t buf[320 * 240 / 10]; // 15360 пикселей = 30720 байт (RGB565)
+// Увеличенный буфер для лучшей производительности: 1/5 экрана
+// 320*240/5 = 15360 пикселей = 30720 байт (RGB565)
+// ESP32-C3 имеет достаточно RAM (400KB) для этого размера
+static lv_color_t buf[320 * 240 / 5];
 
 void my_disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map) {
     uint32_t w = (area->x2 - area->x1 + 1);

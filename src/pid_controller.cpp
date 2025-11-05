@@ -2,6 +2,7 @@
 #include "teleplot.h"
 #include "vars.h"
 #include <Arduino.h>
+#include <Preferences.h>
 #include <QuickPID.h>
 #include <sTune.h>
 
@@ -81,6 +82,9 @@ void set_var_stune_status(int32_t value);
 #ifndef ABSOLUTE_MAX_TEMP
 #define ABSOLUTE_MAX_TEMP 380.0f // Absolute maximum temperature before emergency stop
 #endif
+#ifndef EMERGENCY_HYSTERESIS
+#define EMERGENCY_HYSTERESIS 10.0f // Temperature must drop 10°C below limit to clear emergency
+#endif
 
 // Process variables
 static float input = 0.0f;
@@ -103,6 +107,37 @@ static unsigned long windowStart = 0;
 static unsigned long last_valid_temp_time = 0;
 static bool emergency_stop = false;
 static uint32_t consecutive_sensor_errors = 0;
+
+// Preferences storage for PID coefficients
+static Preferences prefs;
+
+// Function to save PID coefficients to NVS
+static void save_pid_coefficients() {
+    prefs.begin("pid", false);
+    prefs.putFloat("kp", get_var_pid_kp());
+    prefs.putFloat("ki", get_var_pid_ki());
+    prefs.putFloat("kd", get_var_pid_kd());
+    prefs.end();
+    Serial.println("✓ PID coefficients saved to NVS");
+}
+
+// Function to load PID coefficients from NVS
+static void load_pid_coefficients() {
+    prefs.begin("pid", true); // read-only
+    float kp = prefs.getFloat("kp", 0.0f);
+    float ki = prefs.getFloat("ki", 0.0f);
+    float kd = prefs.getFloat("kd", 0.0f);
+    prefs.end();
+
+    if (kp > 0.0f || ki > 0.0f || kd > 0.0f) {
+        set_var_pid_kp(kp);
+        set_var_pid_ki(ki);
+        set_var_pid_kd(kd);
+        Serial.printf("✓ PID coefficients loaded from NVS: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", kp, ki, kd);
+    } else {
+        Serial.println("ℹ️ No saved PID coefficients in NVS, using defaults");
+    }
+}
 
 static void stune_configure() {
     tuner.SetControllerAction(sTune::directIP);
@@ -135,6 +170,9 @@ static void stune_finish_apply(float Kp, float Ki, float Kd) {
     set_var_pid_ki(Ki);
     set_var_pid_kd(Kd);
 
+    // Save to NVS for persistence across reboots
+    save_pid_coefficients();
+
     pid.SetTunings(Kp, Ki, Kd);
     pid.SetOutputLimits(0.0f, (float)PID_WINDOW_MS);
     pid.SetSampleTimeUs((uint32_t)PID_SAMPLE_MS * 1000UL);
@@ -155,6 +193,9 @@ void pid_setup() {
 
     setpoint = (float)get_var_setpoint_temperature();
     set_var_stune_status(0); // 0 = idle/off
+
+    // Load PID coefficients from NVS
+    load_pid_coefficients();
 
     // Use stored tunings if present (>0), else defaults
     float KpS = get_var_pid_kp();
@@ -180,10 +221,24 @@ static inline bool sensor_valid(float t) {
 }
 
 void pid_reset_emergency() {
-    emergency_stop = false;
-    consecutive_sensor_errors = 0;
-    last_valid_temp_time = millis();
-    Serial.println("✓ Emergency stop reset");
+    float current_temp = get_var_temperature_ma6675();
+
+    // Only allow reset if temperature is safe (below limit with hysteresis)
+    if (emergency_stop && current_temp < (ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS)) {
+        emergency_stop = false;
+        consecutive_sensor_errors = 0;
+        last_valid_temp_time = millis();
+        Serial.printf("✓ Emergency stop reset (temp: %.1f°C < safe threshold: %.1f°C)\n",
+                      current_temp, ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS);
+    } else if (emergency_stop) {
+        Serial.printf("⚠️ Cannot reset emergency: temperature %.1f°C still too high (must be < %.1f°C)\n",
+                      current_temp, ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS);
+    } else {
+        // Not in emergency, just reset counters
+        consecutive_sensor_errors = 0;
+        last_valid_temp_time = millis();
+        Serial.println("✓ Counters reset (no emergency active)");
+    }
 }
 
 void pid_loop() {
@@ -317,8 +372,10 @@ void pid_loop() {
             pid.Compute();
             break;
         }
-        // Update UI during autotune (без Teleplot для уменьшения визуального шума)
+
+        // Update UI during autotune (no telemetry to reduce noise)
         set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
+
         return;
     }
 
