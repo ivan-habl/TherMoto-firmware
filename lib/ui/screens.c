@@ -24,8 +24,7 @@ static void event_handler_cb_screen_main_screen_main(lv_event_t *e) {
     if (event == LV_EVENT_SCREEN_LOAD_START) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.key_start_heating);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.key_stop_heating);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.toggle_heater_screen_main);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.switch_stune_screen_main);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.key_to_settings_page);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.gouge_setpoint_temperature_screen_main);
@@ -73,7 +72,21 @@ static void event_handler_cb_screen_main_switch_stune_screen_main(lv_event_t *e)
         lv_obj_t *ta = lv_event_get_target(e);
         if (tick_value_change_obj != ta) {
             bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
-            assignBooleanProperty(flowState, 12, 3, value, "Failed to assign Checked state");
+            assignBooleanProperty(flowState, 8, 3, value, "Failed to assign Checked state");
+        }
+    }
+}
+
+static void event_handler_cb_screen_main_toggle_heater_screen_main(lv_event_t *e) {
+    lv_event_code_t event = lv_event_get_code(e);
+    void *flowState = lv_event_get_user_data(e);
+    (void)flowState;
+    
+    if (event == LV_EVENT_VALUE_CHANGED) {
+        lv_obj_t *ta = lv_event_get_target(e);
+        if (tick_value_change_obj != ta) {
+            bool value = lv_obj_has_state(ta, LV_STATE_CHECKED);
+            assignBooleanProperty(flowState, 11, 3, value, "Failed to assign Checked state");
         }
     }
 }
@@ -148,7 +161,7 @@ void create_screen_screen_main() {
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.obj3 = obj;
+            objects.obj2 = obj;
             lv_obj_set_pos(obj, 162, 74);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -156,7 +169,7 @@ void create_screen_screen_main() {
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.obj4 = obj;
+            objects.obj3 = obj;
             lv_obj_set_pos(obj, 51, 85);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -183,46 +196,6 @@ void create_screen_screen_main() {
             lv_obj_set_style_border_opa(obj, 128, LV_PART_MAIN | LV_STATE_FOCUSED);
         }
         {
-            // key_start_heating
-            lv_obj_t *obj = lv_button_create(parent_obj);
-            objects.key_start_heating = obj;
-            lv_obj_set_pos(obj, 17, 185);
-            lv_obj_set_size(obj, 50, 50);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.obj0 = obj;
-                    lv_obj_set_pos(obj, 0, 0);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_font(obj, &lv_font_montserrat_36, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0xff00ff2a), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text(obj, "");
-                }
-            }
-        }
-        {
-            // key_stop_heating
-            lv_obj_t *obj = lv_button_create(parent_obj);
-            objects.key_stop_heating = obj;
-            lv_obj_set_pos(obj, 80, 185);
-            lv_obj_set_size(obj, 50, 50);
-            {
-                lv_obj_t *parent_obj = obj;
-                {
-                    lv_obj_t *obj = lv_label_create(parent_obj);
-                    objects.obj1 = obj;
-                    lv_obj_set_pos(obj, 0, 0);
-                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                    lv_obj_set_style_text_font(obj, &lv_font_montserrat_36, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_color(obj, lv_color_hex(0xffff0000), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text(obj, "");
-                }
-            }
-        }
-        {
             // switch_stune_screen_main
             lv_obj_t *obj = lv_switch_create(parent_obj);
             objects.switch_stune_screen_main = obj;
@@ -239,10 +212,27 @@ void create_screen_screen_main() {
         }
         {
             lv_obj_t *obj = lv_led_create(parent_obj);
-            objects.obj2 = obj;
+            objects.obj0 = obj;
             lv_obj_set_pos(obj, 209, 119);
             lv_obj_set_size(obj, 32, 32);
             lv_led_set_color(obj, lv_color_hex(0xffff0028));
+        }
+        {
+            // toggle_heater_screen_main
+            lv_obj_t *obj = lv_switch_create(parent_obj);
+            objects.toggle_heater_screen_main = obj;
+            lv_obj_set_pos(obj, 37, 210);
+            lv_obj_set_size(obj, 50, 25);
+            lv_obj_add_event_cb(obj, event_handler_cb_screen_main_toggle_heater_screen_main, LV_EVENT_ALL, flowState);
+        }
+        {
+            lv_obj_t *obj = lv_label_create(parent_obj);
+            objects.obj1 = obj;
+            lv_obj_set_pos(obj, 44, 172);
+            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+            lv_obj_set_style_text_font(obj, &lv_font_montserrat_36, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_color(obj, lv_color_hex(0xff0fff00), LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_label_set_text(obj, "");
         }
     }
     
@@ -254,19 +244,19 @@ void tick_screen_screen_main() {
     (void)flowState;
     {
         const char *new_val = evalTextProperty(flowState, 4, 3, "Failed to evaluate Text in Label widget");
-        const char *cur_val = lv_label_get_text(objects.obj3);
+        const char *cur_val = lv_label_get_text(objects.obj2);
         if (strcmp(new_val, cur_val) != 0) {
-            tick_value_change_obj = objects.obj3;
-            lv_label_set_text(objects.obj3, new_val);
+            tick_value_change_obj = objects.obj2;
+            lv_label_set_text(objects.obj2, new_val);
             tick_value_change_obj = NULL;
         }
     }
     {
         const char *new_val = evalTextProperty(flowState, 5, 3, "Failed to evaluate Text in Label widget");
-        const char *cur_val = lv_label_get_text(objects.obj4);
+        const char *cur_val = lv_label_get_text(objects.obj3);
         if (strcmp(new_val, cur_val) != 0) {
-            tick_value_change_obj = objects.obj4;
-            lv_label_set_text(objects.obj4, new_val);
+            tick_value_change_obj = objects.obj3;
+            lv_label_set_text(objects.obj3, new_val);
             tick_value_change_obj = NULL;
         }
     }
@@ -280,25 +270,7 @@ void tick_screen_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 9, 3, "Failed to evaluate Text in Label widget");
-        const char *cur_val = lv_label_get_text(objects.obj0);
-        if (strcmp(new_val, cur_val) != 0) {
-            tick_value_change_obj = objects.obj0;
-            lv_label_set_text(objects.obj0, new_val);
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        const char *new_val = evalTextProperty(flowState, 11, 3, "Failed to evaluate Text in Label widget");
-        const char *cur_val = lv_label_get_text(objects.obj1);
-        if (strcmp(new_val, cur_val) != 0) {
-            tick_value_change_obj = objects.obj1;
-            lv_label_set_text(objects.obj1, new_val);
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        bool new_val = evalBooleanProperty(flowState, 12, 3, "Failed to evaluate Checked state");
+        bool new_val = evalBooleanProperty(flowState, 8, 3, "Failed to evaluate Checked state");
         bool cur_val = lv_obj_has_state(objects.switch_stune_screen_main, LV_STATE_CHECKED);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.switch_stune_screen_main;
@@ -308,13 +280,32 @@ void tick_screen_screen_main() {
         }
     }
     {
-        int32_t new_val = evalIntegerProperty(flowState, 14, 3, "Failed to evaluate Brightness in Led widget");
+        int32_t new_val = evalIntegerProperty(flowState, 10, 3, "Failed to evaluate Brightness in Led widget");
         if (new_val < 0) new_val = 0;
         else if (new_val > 255) new_val = 255;
-        int32_t cur_val = lv_led_get_brightness(objects.obj2);
+        int32_t cur_val = lv_led_get_brightness(objects.obj0);
         if (new_val != cur_val) {
-            tick_value_change_obj = objects.obj2;
-            lv_led_set_brightness(objects.obj2, new_val);
+            tick_value_change_obj = objects.obj0;
+            lv_led_set_brightness(objects.obj0, new_val);
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        bool new_val = evalBooleanProperty(flowState, 11, 3, "Failed to evaluate Checked state");
+        bool cur_val = lv_obj_has_state(objects.toggle_heater_screen_main, LV_STATE_CHECKED);
+        if (new_val != cur_val) {
+            tick_value_change_obj = objects.toggle_heater_screen_main;
+            if (new_val) lv_obj_add_state(objects.toggle_heater_screen_main, LV_STATE_CHECKED);
+            else lv_obj_clear_state(objects.toggle_heater_screen_main, LV_STATE_CHECKED);
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        const char *new_val = evalTextProperty(flowState, 12, 3, "Failed to evaluate Text in Label widget");
+        const char *cur_val = lv_label_get_text(objects.obj1);
+        if (strcmp(new_val, cur_val) != 0) {
+            tick_value_change_obj = objects.obj1;
+            lv_label_set_text(objects.obj1, new_val);
             tick_value_change_obj = NULL;
         }
     }
@@ -432,7 +423,7 @@ void ui_create_groups() {
 }
 
 static const char *screen_names[] = { "screen_main", "screen_setup" };
-static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "switch_stune_screen_main", "key_to_main_page", "gouge_setpoint_temperature_screen_main", "key_start_heating", "obj0", "key_stop_heating", "obj1", "obj2", "obj3", "obj4", "kp", "kp_1", "kp_2" };
+static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "switch_stune_screen_main", "toggle_heater_screen_main", "key_to_main_page", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "obj2", "obj3", "kp", "kp_1", "kp_2" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 

@@ -44,6 +44,21 @@ void set_var_toggle_stune(bool value) {
 }
 
 // ============================================================================
+// Native Variables - Heater Toggle
+// ============================================================================
+// UI-controlled toggle for enabling/disabling the heater
+
+volatile bool toggle_heater = true;
+
+bool get_var_toggle_heater(void) {
+    return toggle_heater;
+}
+
+void set_var_toggle_heater(bool value) {
+    toggle_heater = value;
+}
+
+// ============================================================================
 // Native Variables - PID Coefficients
 // ============================================================================
 // Stores last tuned PID coefficients for UI display and reuse on next boot.
@@ -91,4 +106,20 @@ int32_t get_var_pid_out() {
 
 void set_var_pid_out(int32_t value) {
     pid_out = value;
+}
+
+// ============================================================================
+// Native Variables - sTune Status Indicator
+// ============================================================================
+// Displays current autotune status:
+// 0 = idle/off, 1 = running, 2 = completed
+
+volatile int32_t stune_status = 0;
+
+int32_t get_var_stune_status() {
+    return stune_status;
+}
+
+void set_var_stune_status(int32_t value) {
+    stune_status = value;
 }

@@ -51,3 +51,30 @@ void action_stune_stop(lv_event_t *e) {
     (void)e;
     set_var_toggle_stune(false);
 }
+
+// ============================================================================
+// Heater Toggle UI Actions
+// ============================================================================
+// These functions provide convenient control over the heater toggle from the UI.
+
+extern bool get_var_toggle_heater(void);
+extern void set_var_toggle_heater(bool value);
+
+// Toggle heater state (on <-> off)
+void action_heater_toggle(lv_event_t *e) {
+    (void)e;
+    bool current_state = get_var_toggle_heater();
+    set_var_toggle_heater(!current_state);
+}
+
+// Turn heater on
+void action_heater_on(lv_event_t *e) {
+    (void)e;
+    set_var_toggle_heater(true);
+}
+
+// Turn heater off
+void action_heater_off(lv_event_t *e) {
+    (void)e;
+    set_var_toggle_heater(false);
+}

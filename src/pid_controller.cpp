@@ -19,6 +19,10 @@ void set_var_pid_kd(float v);
 
 int32_t get_var_pid_out();
 void set_var_pid_out(int32_t value);
+bool get_var_toggle_heater(void);
+
+int32_t get_var_stune_status();
+void set_var_stune_status(int32_t value);
 }
 
 // SSR pin on GPIO01
@@ -85,7 +89,7 @@ static float setpoint = 0.0f;
 
 // Controllers
 static QuickPID pid(&input, &output, &setpoint);
-static sTune tuner(&input, &output, sTune::ZN_PID, sTune::directIP, sTune::printOFF);
+static sTune tuner(&input, &output, sTune::ZN_PID, sTune::directIP, sTune::printALL);
 
 // Autotune state
 static bool stune_active = false;
@@ -102,7 +106,7 @@ static uint32_t consecutive_sensor_errors = 0;
 
 static void stune_configure() {
     tuner.SetControllerAction(sTune::directIP);
-    tuner.SetSerialMode(sTune::printOFF);
+    tuner.SetSerialMode(sTune::printALL);
     tuner.SetTuningMethod(sTune::ZN_PID);
     tuner.Configure(
         STUNE_INPUT_SPAN,
@@ -122,6 +126,7 @@ static void stune_begin() {
     pid.SetMode(QuickPID::Control::manual);
     output = 0.0f;
     digitalWrite(SSR_PIN, LOW);
+    set_var_stune_status(1); // 1 = running
     Serial.println("🔧 Autotune started");
 }
 
@@ -138,6 +143,7 @@ static void stune_finish_apply(float Kp, float Ki, float Kd) {
     stune_debounce = 0;
     stune_active = false;
     set_var_toggle_stune(false);
+    set_var_stune_status(2); // 2 = completed
     digitalWrite(SSR_PIN, LOW);
 
     Serial.printf("✅ Autotune complete: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", Kp, Ki, Kd);
@@ -148,6 +154,7 @@ void pid_setup() {
     digitalWrite(SSR_PIN, LOW);
 
     setpoint = (float)get_var_setpoint_temperature();
+    set_var_stune_status(0); // 0 = idle/off
 
     // Use stored tunings if present (>0), else defaults
     float KpS = get_var_pid_kp();
@@ -228,19 +235,65 @@ void pid_loop() {
         return;
     }
 
-    if (setpoint <= 0.0f) {
-        digitalWrite(SSR_PIN, LOW);
-        set_var_pid_out(0);
-        pid.Reset(); // Reset PID integral and derivative terms
-        windowStart = millis();
-        return;
-    }
-
-    // Handle sTune autotune if requested
+    // Handle sTune autotune if requested (проверяем ПЕРЕД другими условиями!)
     bool want_autotune = get_var_toggle_stune();
     if (want_autotune && !stune_active) {
-        stune_begin();
-        stune_configure();
+        // Проверяем минимальные условия для запуска автотюна
+        if (!get_var_toggle_heater()) {
+            Serial.println("⚠️ Невозможно запустить автотюн: нагреватель выключен");
+            set_var_toggle_stune(false);
+        } else if (setpoint <= 0.0f) {
+            Serial.println("⚠️ Невозможно запустить автотюн: уставка температуры <= 0");
+            set_var_toggle_stune(false);
+        } else {
+            stune_begin();
+            stune_configure();
+        }
+    }
+
+    // Если автотюн активен, запретим выключение нагревателя
+    if (stune_active) {
+        if (!get_var_toggle_heater()) {
+            Serial.println("⚠️ Остановка автотюна: нагреватель выключен");
+            stune_active = false;
+            set_var_toggle_stune(false);
+            set_var_stune_status(0); // 0 = idle
+            pid.SetMode(QuickPID::Control::automatic);
+            digitalWrite(SSR_PIN, LOW);
+            set_var_pid_out(0);
+            windowStart = millis();
+            return;
+        }
+        if (setpoint <= 0.0f) {
+            Serial.println("⚠️ Остановка автотюна: уставка температуры <= 0");
+            stune_active = false;
+            set_var_toggle_stune(false);
+            set_var_stune_status(0); // 0 = idle
+            pid.SetMode(QuickPID::Control::automatic);
+            digitalWrite(SSR_PIN, LOW);
+            set_var_pid_out(0);
+            windowStart = millis();
+            return;
+        }
+    } else {
+        // Обычный режим - проверяем условия для работы PID
+        if (!get_var_toggle_heater()) {
+            digitalWrite(SSR_PIN, LOW);
+            set_var_pid_out(0);
+            output = 0.0f;
+            pid.Reset(); // Reset PID integral and derivative terms
+            windowStart = millis();
+            return;
+        }
+
+        if (setpoint <= 0.0f) {
+            digitalWrite(SSR_PIN, LOW);
+            set_var_pid_out(0);
+            output = 0.0f;
+            pid.Reset(); // Reset PID integral and derivative terms
+            windowStart = millis();
+            return;
+        }
     }
 
     if (stune_active) {
@@ -271,7 +324,7 @@ void pid_loop() {
         // P, I, D составляющие неактивны во время автотюна
         float output_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
         teleplot_update_pid(setpoint, input, output_percent, 0.0f, 0.0f, 0.0f);
-        set_var_pid_out(duty_percent);
+        set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
         return;
     }
 
@@ -303,5 +356,5 @@ void pid_loop() {
 
     // Update UI variable for SSR duty cycle display (%)
     int32_t duty_percent = (int32_t)((output / (float)PID_WINDOW_MS) * 100.0f);
-    set_var_pid_out(duty_percent);
+    set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
 }

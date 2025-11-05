@@ -34,6 +34,10 @@ extern float get_var_pid_kd();
 extern void set_var_pid_kd(float value);
 extern int32_t get_var_pid_out();
 extern void set_var_pid_out(int32_t value);
+extern bool get_var_toggle_heater();
+extern void set_var_toggle_heater(bool value);
+extern int32_t get_var_stune_status();
+extern void set_var_stune_status(int32_t value);
 
 
 #ifdef __cplusplus
