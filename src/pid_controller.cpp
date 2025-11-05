@@ -317,13 +317,7 @@ void pid_loop() {
             pid.Compute();
             break;
         }
-        // Update UI during autotune
-        int32_t duty_percent = (int32_t)((output / (float)PID_WINDOW_MS) * 100.0f);
-
-        // Вывод данных в Teleplot во время автотюна
-        // P, I, D составляющие неактивны во время автотюна
-        float output_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
-        teleplot_update_pid(setpoint, input, output_percent, 0.0f, 0.0f, 0.0f);
+        // Update UI during autotune (без Teleplot для уменьшения визуального шума)
         set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
         return;
     }
