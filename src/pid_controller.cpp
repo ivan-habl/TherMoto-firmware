@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <QuickPID.h>
+#include <math.h>
 #include <sTune.h>
 
 // Prototypes for added UI vars (kept in vars.c)
@@ -79,7 +80,6 @@ static sTune tuner(&input, &output, sTune::ZN_PID, sTune::directIP, sTune::print
 
 // Autotune state
 static bool stune_active = false;
-static bool stune_initialized = false;
 static uint8_t stune_debounce = 1;
 
 // Time window for SSR
@@ -111,13 +111,28 @@ static void load_pid_coefficients() {
     float kd = prefs.getFloat("kd", 0.0f);
     prefs.end();
 
-    if (kp > 0.0f || ki > 0.0f || kd > 0.0f) {
+    // Validate loaded values - must be finite and at least one > 0
+    bool valid = isfinite(kp) && isfinite(ki) && isfinite(kd) && (kp > 0.0f || ki > 0.0f || kd > 0.0f);
+
+    if (valid) {
         set_var_pid_kp(kp);
         set_var_pid_ki(ki);
         set_var_pid_kd(kd);
         Serial.printf("✓ PID coefficients loaded from NVS: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", kp, ki, kd);
     } else {
-        Serial.println("ℹ️ No saved PID coefficients in NVS, using defaults");
+        if (!isfinite(kp) || !isfinite(ki) || !isfinite(kd)) {
+            Serial.println("⚠️ Invalid PID coefficients in NVS (nan/inf detected), clearing and using defaults");
+            // Clear corrupted values
+            prefs.begin("pid", false);
+            prefs.clear();
+            prefs.end();
+        } else {
+            Serial.println("ℹ️ No saved PID coefficients in NVS, using defaults");
+        }
+        // Set defaults
+        set_var_pid_kp(PID_KP);
+        set_var_pid_ki(PID_KI);
+        set_var_pid_kd(PID_KD);
     }
 }
 
@@ -138,7 +153,6 @@ static void stune_configure() {
 
 static void stune_begin() {
     stune_active = true;
-    stune_initialized = false;
     stune_debounce = 1;
     pid.SetMode(QuickPID::Control::manual);
     output = 0.0f;
@@ -179,11 +193,13 @@ void pid_setup() {
     // Load PID coefficients from NVS
     load_pid_coefficients();
 
-    // Use stored tunings if present (>0), else defaults
+    // Use stored tunings if present and valid, else defaults
     float KpS = get_var_pid_kp();
     float KiS = get_var_pid_ki();
     float KdS = get_var_pid_kd();
-    if (KpS > 0.0f || KiS > 0.0f || KdS > 0.0f) {
+
+    // Validate tunings before use
+    if (isfinite(KpS) && isfinite(KiS) && isfinite(KdS) && (KpS > 0.0f || KiS > 0.0f || KdS > 0.0f)) {
         pid.SetTunings(KpS, KiS, KdS);
         Serial.printf("PID: Using stored tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", KpS, KiS, KdS);
     } else {
@@ -288,8 +304,20 @@ void pid_loop() {
         }
     }
 
-    // Если автотюн активен, запретим выключение нагревателя
+    // Если автотюн активен, проверяем условия для остановки
     if (stune_active) {
+        // Проверка: пользователь вручную выключил переключатель автотюна
+        if (!want_autotune) {
+            Serial.println("⚠️ Остановка автотюна: переключатель выключен пользователем");
+            stune_active = false;
+            set_var_toggle_stune(false);
+            set_var_stune_status(0); // 0 = idle
+            pid.SetMode(QuickPID::Control::automatic);
+            digitalWrite(SSR_PIN, LOW);
+            set_var_pid_out(0);
+            windowStart = millis();
+            return;
+        }
         if (!get_var_toggle_heater()) {
             Serial.println("⚠️ Остановка автотюна: нагреватель выключен");
             stune_active = false;
@@ -356,12 +384,25 @@ void pid_loop() {
         }
 
         // Update UI during autotune (no telemetry to reduce noise)
+        // Show calculated percent as output/STUNE_OUTPUT_SPAN*100 with rounding to 2 decimals
+        float duty_percent = (output / (float)STUNE_OUTPUT_SPAN) * 100.0f;
+        if (!isfinite(duty_percent))
+            duty_percent = 0.0f;
+        float duty_percent_rounded = roundf(duty_percent * 100.0f) / 100.0f;
+        if (duty_percent_rounded < 0.0f)
+            duty_percent_rounded = 0.0f;
+        else if (duty_percent_rounded > 100.0f)
+            duty_percent_rounded = 100.0f;
+        set_var_pid_duty_percent(duty_percent_rounded);
         set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
 
         return;
     }
 
     // Normal QuickPID time-proportional control
+
+    // ВАЖНО: сначала вычисляем PID, затем получаем термы!
+    pid.Compute();
 
     // Вывод данных в Teleplot для визуализации графиков
     // QuickPID предоставляет методы для получения отдельных составляющих
@@ -373,7 +414,6 @@ void pid_loop() {
     float output_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
 
     teleplot_update_pid(setpoint, input, output_percent, p_term, i_term, d_term);
-    pid.Compute();
 
     unsigned long now = millis();
     if ((now - windowStart) >= PID_WINDOW_MS) {
@@ -388,6 +428,15 @@ void pid_loop() {
     digitalWrite(SSR_PIN, on ? HIGH : LOW);
 
     // Update UI variable for SSR duty cycle display (%)
-    int32_t duty_percent = (int32_t)((output / (float)PID_WINDOW_MS) * 100.0f);
+    float duty_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
+    if (!isfinite(duty_percent))
+        duty_percent = 0.0f;
+    // Round to 2 decimal places and clamp to [0, 100] to keep UI width stable
+    float duty_percent_rounded = roundf(duty_percent * 100.0f) / 100.0f;
+    if (duty_percent_rounded < 0.0f)
+        duty_percent_rounded = 0.0f;
+    else if (duty_percent_rounded > 100.0f)
+        duty_percent_rounded = 100.0f;
+    set_var_pid_duty_percent(duty_percent_rounded);
     set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
 }
