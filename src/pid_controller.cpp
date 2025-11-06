@@ -7,24 +7,6 @@
 #include <sTune.h>
 
 // Prototypes for added UI vars (kept in vars.c)
-extern "C" {
-bool get_var_toggle_stune();
-void set_var_toggle_stune(bool value);
-
-float get_var_pid_kp();
-void set_var_pid_kp(float v);
-float get_var_pid_ki();
-void set_var_pid_ki(float v);
-float get_var_pid_kd();
-void set_var_pid_kd(float v);
-
-int32_t get_var_pid_out();
-void set_var_pid_out(int32_t value);
-bool get_var_toggle_heater(void);
-
-int32_t get_var_stune_status();
-void set_var_stune_status(int32_t value);
-}
 
 // SSR pin on GPIO01
 #ifndef SSR_PIN

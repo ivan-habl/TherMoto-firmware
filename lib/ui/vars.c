@@ -98,13 +98,13 @@ void set_var_pid_kd(float value) {
 // Displays current PID controller output to SSR (Solid State Relay).
 // Range: 0 (SSR off) to 255 (SSR fully on/max duty cycle).
 
-volatile int32_t pid_out = 0;
+volatile uint8_t pid_out = 0;
 
-int32_t get_var_pid_out() {
+uint8_t get_var_pid_out() {
     return pid_out;
 }
 
-void set_var_pid_out(int32_t value) {
+void set_var_pid_out(uint8_t value) {
     pid_out = value;
 }
 
@@ -114,13 +114,13 @@ void set_var_pid_out(int32_t value) {
 // Displays current autotune status:
 // 0 = idle/off, 1 = running, 2 = completed
 
-volatile int32_t stune_status = 0;
+volatile uint8_t stune_status = 0;
 
-int32_t get_var_stune_status() {
+uint8_t get_var_stune_status() {
     return stune_status;
 }
 
-void set_var_stune_status(int32_t value) {
+void set_var_stune_status(uint8_t value) {
     stune_status = value;
 }
 

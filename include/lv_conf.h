@@ -369,9 +369,32 @@
  * Logging
  *-----------*/
 
+/**
+ * LVGL logging configuration for ESP32-C3 Hot Table project
+ *
+ * Данный проект поддерживает автоматическую конфигурацию логирования
+ * через профили сборки platformio.ini:
+ *
+ * DEBUG профиль:   LV_LOG_LEVEL=LV_LOG_LEVEL_TRACE (детальное логирование)
+ * RELEASE профиль: LV_LOG_LEVEL=LV_LOG_LEVEL_NONE (без логирования для производительности)
+ *
+ * Если значения не определены в platformio.ini, используются значения по умолчанию
+ * из этого файла конфигурации.
+ */
+
 /** Enable log module */
 #define LV_USE_LOG 1
+
+/** LV_LOG_LEVEL может быть переопределен из platformio.ini для Debug/Release профилей */
+#if defined(LV_LOG_LEVEL)
+    #define LV_LOG_LEVEL_DEFINED LV_LOG_LEVEL
+#else
+    /** Уровень логирования по умолчанию для Release профиля */
+    #define LV_LOG_LEVEL_DEFINED LV_LOG_LEVEL_WARN
+#endif
+
 #if LV_USE_LOG
+    #define LV_LOG_LEVEL LV_LOG_LEVEL_DEFINED
     /** Set value to one of the following levels of logging detail:
      *  - LV_LOG_LEVEL_TRACE    Log detailed information.
      *  - LV_LOG_LEVEL_INFO     Log important events.
@@ -379,7 +402,7 @@
      *  - LV_LOG_LEVEL_ERROR    Log only critical issues, when system may fail.
      *  - LV_LOG_LEVEL_USER     Log only custom log messages added by the user.
      *  - LV_LOG_LEVEL_NONE     Do not log anything. */
-    #define LV_LOG_LEVEL LV_LOG_LEVEL_WARN
+    // LV_LOG_LEVEL будет установлен выше условно
 
     /** - 1: Print log with 'printf';
      *  - 0: User needs to register a callback with `lv_log_register_print_cb()`. */
@@ -1010,6 +1033,16 @@
 /** 1: Enable API to take snapshot for object */
 #define LV_USE_SNAPSHOT 0
 
+/**
+ * Системный монитор LVGL для ESP32-C3 Hot Table проекта
+ *
+ * Монитор производительности и использования памяти может быть:
+ * - Включен: LV_USE_PERF_MONITOR=1 (по умолчанию)
+ * - Отключен для production: LV_USE_PERF_MONITOR=0 (через platformio.ini)
+ *
+ * В Release профиле рекомендуется отключать для экономии ресурсов.
+ */
+
 /** 1: Enable system monitor component */
 #define LV_USE_SYSMON   1
 #if LV_USE_SYSMON
@@ -1018,7 +1051,13 @@
 
     /** 1: Show CPU usage and FPS count.
      *  - Requires `LV_USE_SYSMON = 1` */
-    #define LV_USE_PERF_MONITOR 1
+    #if defined(LV_USE_PERF_MONITOR)
+        #define LV_USE_PERF_MONITOR_DEFINED LV_USE_PERF_MONITOR
+    #else
+        #define LV_USE_PERF_MONITOR_DEFINED 1
+    #endif
+    
+    #define LV_USE_PERF_MONITOR LV_USE_PERF_MONITOR_DEFINED
     #if LV_USE_PERF_MONITOR
         #define LV_USE_PERF_MONITOR_POS LV_ALIGN_TOP_LEFT
 
