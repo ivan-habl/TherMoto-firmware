@@ -5,6 +5,8 @@
 #include "screens.h"
 #include "teleplot.h"
 #include "ui.h"
+#include "ui_logic.h"
+#include "vars.h"
 #include <Arduino.h>
 #include <esp_task_wdt.h>
 
@@ -12,7 +14,7 @@ extern groups_t groups;
 
 void setup() {
     Serial.begin(115200);
-    delay(2000);
+    delay(1000);
 
     Serial.println("\n\n=== ESP32-C3 LVGL Start ===");
 
@@ -29,6 +31,7 @@ void setup() {
     encoder_init();
     setup_max6675();
     ui_init();
+    ui_logic_init(); // Инициализация графиков
     encoder_set_group(groups.encoder_group_screen_main);
 
     // Инициализация ПИД-регулятора (SSR на GPIO01, QuickPID)
@@ -50,6 +53,9 @@ void loop() {
 
     // Цикл ПИД-регулятора: вход = vars.temperature_ma6675, уставка = vars.setpoint_temperature
     pid_loop();
+
+    // Обновление графиков (берёт текущие значения из переменных UI)
+    ui_update_charts((float)get_var_setpoint_temperature(), get_var_temperature_ma6675());
 
     // Обновление дисплея и LVGL таймеров
     // lv_timer_handler_run_in_period(5) внутри display_update()

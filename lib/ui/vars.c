@@ -1,10 +1,20 @@
 #include "vars.h"
 
-// ============================================================================
-// Native Variables - Temperature Sensor
-// ============================================================================
-
 volatile float temperature_ma6675;
+volatile int32_t setpoint_temperature;
+volatile bool toggle_stune = false;
+volatile bool toggle_heater = true;
+volatile float pid_kp = 0.0f;
+volatile float pid_ki = 0.0f;
+volatile float pid_kd = 0.0f;
+volatile uint8_t pid_out = 0;
+volatile uint8_t stune_status = 0;
+volatile float pid_duty_percent = 0.0f;
+volatile bool reset_emergency_flag = false;
+
+// ============================================================================
+// Датчик температуры
+// ============================================================================
 
 float get_var_temperature_ma6675() {
     return temperature_ma6675;
@@ -15,10 +25,8 @@ void set_var_temperature_ma6675(float value) {
 }
 
 // ============================================================================
-// Native Variables - Setpoint Temperature
+// Уставка температуры
 // ============================================================================
-
-volatile int32_t setpoint_temperature;
 
 int32_t get_var_setpoint_temperature() {
     return setpoint_temperature;
@@ -29,11 +37,9 @@ void set_var_setpoint_temperature(int32_t value) {
 }
 
 // ============================================================================
-// Native Variables - sTune Integration
+// Интеграция sTune
 // ============================================================================
-// UI-controlled toggle for autotune and persistent PID coefficients storage
-
-volatile bool toggle_stune = false;
+// Управляемый из UI переключатель для автонастройки и сохранения коэффициентов PID
 
 bool get_var_toggle_stune() {
     return toggle_stune;
@@ -44,11 +50,9 @@ void set_var_toggle_stune(bool value) {
 }
 
 // ============================================================================
-// Native Variables - Heater Toggle
+// Переключатель нагревателя
 // ============================================================================
-// UI-controlled toggle for enabling/disabling the heater
-
-volatile bool toggle_heater = true;
+// Управляемый из UI переключатель для включения/выключения нагревателя
 
 bool get_var_toggle_heater(void) {
     return toggle_heater;
@@ -59,14 +63,10 @@ void set_var_toggle_heater(bool value) {
 }
 
 // ============================================================================
-// Native Variables - PID Coefficients
+// Коэффициенты PID
 // ============================================================================
-// Stores last tuned PID coefficients for UI display and reuse on next boot.
-// Initialized to 0.0f to indicate "not set" (fallback to defaults in code).
-
-volatile float pid_kp = 0.0f;
-volatile float pid_ki = 0.0f;
-volatile float pid_kd = 0.0f;
+// Хранит последние настроенные коэффициенты PID для отображения в UI и использования при следующей загрузке.
+// Инициализировано 0.0f, что означает "не задано" (в коде используются значения по умолчанию).
 
 float get_var_pid_kp() {
     return pid_kp;
@@ -93,12 +93,10 @@ void set_var_pid_kd(float value) {
 }
 
 // ============================================================================
-// Native Variables - PID Output (SSR State)
+// Выход PID (Состояние SSR)
 // ============================================================================
-// Displays current PID controller output to SSR (Solid State Relay).
-// Range: 0 (SSR off) to 255 (SSR fully on/max duty cycle).
-
-volatile uint8_t pid_out = 0;
+// Отображает текущий выход PID-контроллера на SSR (Твердотельное реле).
+// Диапазон: 0 (SSR выкл) до 255 (SSR полностью вкл/макс. скважность).
 
 int32_t get_var_pid_out() {
     return (int32_t)pid_out;
@@ -109,12 +107,10 @@ void set_var_pid_out(int32_t value) {
 }
 
 // ============================================================================
-// Native Variables - sTune Status Indicator
+// Индикатор статуса sTune
 // ============================================================================
-// Displays current autotune status:
-// 0 = idle/off, 1 = running, 2 = completed
-
-volatile uint8_t stune_status = 0;
+// Отображает текущий статус автонастройки:
+// 0 = ожидание/выкл, 1 = выполняется, 2 = завершено
 
 int32_t get_var_stune_status() {
     return (int32_t)stune_status;
@@ -125,12 +121,10 @@ void set_var_stune_status(int32_t value) {
 }
 
 // ============================================================================
-// Native Variables - PID Duty Percent
+// Процент скважности PID
 // ============================================================================
-// Displays current SSR duty cycle as percentage (0-100%).
-// More user-friendly than raw pid_out value.
-
-volatile float pid_duty_percent = 0.0f;
+// Отображает текущую скважность SSR в процентах (0-100%).
+// Более удобно для пользователя, чем сырое значение pid_out.
 
 float get_var_pid_duty_percent() {
     return pid_duty_percent;
@@ -141,12 +135,10 @@ void set_var_pid_duty_percent(float value) {
 }
 
 // ============================================================================
-// Native Variables - Emergency Reset Request Flag
+// Флаг запроса сброса аварии
 // ============================================================================
-// UI-controlled flag to request emergency stop reset.
-// Set to true from UI to trigger reset, cleared automatically by PID controller.
-
-volatile bool reset_emergency_flag = false;
+// Флаг, управляемый из UI, для запроса сброса аварийной остановки.
+// Устанавливается в true из UI для сброса, автоматически очищается PID-контроллером.
 
 bool get_var_pid_reset_emergency() {
     return reset_emergency_flag;
