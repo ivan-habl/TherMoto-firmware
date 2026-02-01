@@ -1,14 +1,16 @@
 #ifndef EEZ_LVGL_UI_VARS_H
 #define EEZ_LVGL_UI_VARS_H
 
-#include <stdbool.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 // enum declarations
+
+
 
 // Flow global variables
 
@@ -30,16 +32,17 @@ extern float get_var_pid_ki();
 extern void set_var_pid_ki(float value);
 extern float get_var_pid_kd();
 extern void set_var_pid_kd(float value);
-extern uint8_t get_var_pid_out();
-extern void set_var_pid_out(uint8_t value);
+extern int32_t get_var_pid_out();
+extern void set_var_pid_out(int32_t value);
 extern bool get_var_toggle_heater();
 extern void set_var_toggle_heater(bool value);
-extern uint8_t get_var_stune_status();
-extern void set_var_stune_status(uint8_t value);
+extern int32_t get_var_stune_status();
+extern void set_var_stune_status(int32_t value);
 extern float get_var_pid_duty_percent();
 extern void set_var_pid_duty_percent(float value);
 extern bool get_var_pid_reset_emergency();
 extern void set_var_pid_reset_emergency(bool value);
+
 
 #ifdef __cplusplus
 }

@@ -57,13 +57,19 @@ void setup_max6675() {
 }
 
 void loop_max6675() {
+    // Limit reading frequency to allow sensor conversion (MAX6675 needs ~220ms)
+    static unsigned long last_read_time = 0;
+    if (millis() - last_read_time < 250) {
+        return;
+    }
+    last_read_time = millis();
+
     // Read the temperature from the thermocouple
     uint8_t status = thermocouple.read();
-    float temp;
 
     if (status == STATUS_OK) {
         // Apply calibration offset
-        temp = thermocouple.getCelsius() + sensor_offset;
+        float temp = thermocouple.getCelsius() + sensor_offset;
 
         // Reset error counter on successful read
         if (consecutive_errors > 0) {
@@ -71,25 +77,27 @@ void loop_max6675() {
             consecutive_errors = 0;
         }
 
-        // Periodic success logging (every 30 seconds)
-        if (millis() - last_success_log > 30000) {
+        // Periodic success logging (every 1 second)
+        if (millis() - last_success_log > 1000) {
             Serial.printf("MAX6675: Temperature %.2f°C\n", temp);
             last_success_log = millis();
         }
+
+        // Update the global variable only on success
+        set_var_temperature_ma6675(temp);
     } else {
-        // Use a specific value to indicate an error
-        temp = -999.0;
+        // Handle actual errors (ignore WAIT/busy status if it existed, but here we treat non-OK as error)
         consecutive_errors++;
 
         // Log errors, but not too frequently
-        // Start logging after 3 consecutive errors, then every 5 seconds
-        if (consecutive_errors >= 3 && (millis() - last_error_log) > 5000) {
+        // Start logging after 10 consecutive errors, then every 5 seconds
+        if (consecutive_errors >= 10 && (millis() - last_error_log) > 5000) {
             Serial.printf("⚠️ MAX6675 Error: %lu consecutive failures (status=0x%02X)\n",
                           consecutive_errors, status);
             last_error_log = millis();
+
+            // Update UI with error value only after persistent failure
+            set_var_temperature_ma6675(-999.0);
         }
     }
-
-    // Update the global variable
-    set_var_temperature_ma6675(temp);
 }

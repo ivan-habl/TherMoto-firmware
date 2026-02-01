@@ -100,12 +100,12 @@ void set_var_pid_kd(float value) {
 
 volatile uint8_t pid_out = 0;
 
-uint8_t get_var_pid_out() {
-    return pid_out;
+int32_t get_var_pid_out() {
+    return (int32_t)pid_out;
 }
 
-void set_var_pid_out(uint8_t value) {
-    pid_out = value;
+void set_var_pid_out(int32_t value) {
+    pid_out = (uint8_t)value;
 }
 
 // ============================================================================
@@ -116,12 +116,12 @@ void set_var_pid_out(uint8_t value) {
 
 volatile uint8_t stune_status = 0;
 
-uint8_t get_var_stune_status() {
-    return stune_status;
+int32_t get_var_stune_status() {
+    return (int32_t)stune_status;
 }
 
-void set_var_stune_status(uint8_t value) {
-    stune_status = value;
+void set_var_stune_status(int32_t value) {
+    stune_status = (uint8_t)value;
 }
 
 // ============================================================================
