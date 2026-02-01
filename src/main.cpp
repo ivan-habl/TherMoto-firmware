@@ -3,6 +3,7 @@
 #include "max6675_sensor.h"
 #include "pid_controller.h"
 #include "screens.h"
+#include "storage_manager.h"
 #include "teleplot.h"
 #include "ui.h"
 #include "ui_logic.h"
@@ -30,8 +31,16 @@ void setup() {
     display_init();
     encoder_init();
     setup_max6675();
+
+    // Инициализация файловой системы (до UI, чтобы работали картинки/шрифты)
+    storage_init();
+
     ui_init();
     ui_logic_init(); // Инициализация графиков
+
+    // Загрузка настроек (после UI, чтобы перезаписать дефолтные значения)
+    storage_load();
+
     encoder_set_group(groups.encoder_group_screen_main);
 
     // Инициализация ПИД-регулятора (SSR на GPIO01, QuickPID)

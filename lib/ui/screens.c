@@ -139,7 +139,7 @@ void create_screen_screen_main() {
             lv_obj_set_pos(obj, 220, 0);
             lv_obj_set_size(obj, 100, 50);
             lv_obj_add_event_cb(obj, event_handler_cb_screen_main_key_to_settings_page, LV_EVENT_ALL, flowState);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;
                 {
@@ -157,7 +157,7 @@ void create_screen_screen_main() {
             objects.obj2 = obj;
             lv_obj_set_pos(obj, 94, 3);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "");
         }
         {
@@ -167,14 +167,14 @@ void create_screen_screen_main() {
             lv_obj_set_pos(obj, 25, 34);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "");
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
             lv_obj_set_pos(obj, 11, 86);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "Уставка:");
         }
         {
@@ -219,36 +219,21 @@ void create_screen_screen_main() {
             objects.obj3 = obj;
             lv_obj_set_pos(obj, 233, 63);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "");
         }
         {
             // chart_temperature_main
             lv_obj_t *obj = lv_chart_create(parent_obj);
             objects.chart_temperature_main = obj;
-            lv_obj_set_pos(obj, 33, 135);
+            lv_obj_set_pos(obj, 35, 134);
             lv_obj_set_size(obj, 277, 80);
-        }
-        {
-            // horisontal
-            lv_obj_t *obj = lv_scale_create(parent_obj);
-            objects.horisontal = obj;
-            lv_obj_set_pos(obj, 33, 214);
-            lv_obj_set_size(obj, 277, 1);
-            lv_scale_set_mode(obj, LV_SCALE_MODE_HORIZONTAL_BOTTOM);
-            lv_scale_set_range(obj, 0, 10);
-            lv_scale_set_total_tick_count(obj, 31);
-            lv_scale_set_major_tick_every(obj, 5);
-            lv_scale_set_label_show(obj, true);
-            lv_obj_set_style_length(obj, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
-            lv_obj_set_style_length(obj, 10, LV_PART_INDICATOR | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_12, LV_PART_MAIN | LV_STATE_DEFAULT);
         }
         {
             // vertical
             lv_obj_t *obj = lv_scale_create(parent_obj);
             objects.vertical = obj;
-            lv_obj_set_pos(obj, 8, 135);
+            lv_obj_set_pos(obj, 10, 134);
             lv_obj_set_size(obj, 25, 79);
             lv_scale_set_mode(obj, LV_SCALE_MODE_VERTICAL_LEFT);
             lv_scale_set_range(obj, 0, 300);
@@ -257,7 +242,22 @@ void create_screen_screen_main() {
             lv_scale_set_label_show(obj, true);
             lv_obj_set_style_length(obj, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
             lv_obj_set_style_length(obj, 10, LV_PART_INDICATOR | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+        }
+        {
+            // horisontal
+            lv_obj_t *obj = lv_scale_create(parent_obj);
+            objects.horisontal = obj;
+            lv_obj_set_pos(obj, 35, 213);
+            lv_obj_set_size(obj, 277, 1);
+            lv_scale_set_mode(obj, LV_SCALE_MODE_HORIZONTAL_BOTTOM);
+            lv_scale_set_range(obj, 0, 10);
+            lv_scale_set_total_tick_count(obj, 31);
+            lv_scale_set_major_tick_every(obj, 5);
+            lv_scale_set_label_show(obj, true);
+            lv_obj_set_style_length(obj, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
+            lv_obj_set_style_length(obj, 10, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_12, LV_PART_MAIN | LV_STATE_DEFAULT);
         }
     }
     
@@ -352,7 +352,7 @@ void create_screen_screen_setup() {
             lv_obj_set_pos(obj, 216, 186);
             lv_obj_set_size(obj, 100, 50);
             lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_key_to_main_page, LV_EVENT_ALL, flowState);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;
                 {
@@ -369,7 +369,7 @@ void create_screen_screen_setup() {
             lv_obj_t *obj = lv_label_create(parent_obj);
             lv_obj_set_pos(obj, 115, 0);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "Настройки");
         }
         {
@@ -378,7 +378,7 @@ void create_screen_screen_setup() {
             objects.kp = obj;
             lv_obj_set_pos(obj, 34, 48);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "");
         }
         {
@@ -387,7 +387,7 @@ void create_screen_screen_setup() {
             objects.kp_1 = obj;
             lv_obj_set_pos(obj, 34, 80);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "");
         }
         {
@@ -396,7 +396,7 @@ void create_screen_screen_setup() {
             objects.kp_2 = obj;
             lv_obj_set_pos(obj, 34, 111);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "");
         }
         {
@@ -411,7 +411,7 @@ void create_screen_screen_setup() {
             lv_obj_t *obj = lv_label_create(parent_obj);
             lv_obj_set_pos(obj, 154, 49);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text(obj, "sTune");
         }
     }
@@ -472,7 +472,7 @@ void ui_create_groups() {
 }
 
 static const char *screen_names[] = { "screen_main", "screen_setup" };
-static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "toggle_heater_screen_main", "key_to_main_page", "switch_stune_screen_main", "pv", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "chart_temperature_main", "horisontal", "vertical", "obj2", "obj3", "kp", "kp_1", "kp_2" };
+static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "toggle_heater_screen_main", "key_to_main_page", "switch_stune_screen_main", "pv", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "chart_temperature_main", "vertical", "horisontal", "obj2", "obj3", "kp", "kp_1", "kp_2" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 
@@ -488,7 +488,13 @@ void tick_screen_by_id(enum ScreensEnum screenId) {
     tick_screen_funcs[screenId - 1]();
 }
 
+lv_font_t *ui_font_roboto_variable_18;
+lv_font_t *ui_font_roboto_variable_12;
+
 void create_screens() {
+    ui_font_roboto_variable_18 = lv_binfont_create("L:/ui_font_roboto_variable_18.bin");
+    ui_font_roboto_variable_12 = lv_binfont_create("L:/ui_font_roboto_variable_12.bin");
+    
     ui_create_groups();
     
     eez_flow_init_screen_names(screen_names, sizeof(screen_names) / sizeof(const char *));

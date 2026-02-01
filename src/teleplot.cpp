@@ -4,9 +4,9 @@
 // Флаг включения вывода в Teleplot
 static bool s_enabled = true;
 
-// Интервал вывода данных (мс) - не чаще раз в 100мс для избежания спама
+// Интервал вывода данных (мс) - не чаще раз в 2.5с для избежания спама
 #ifndef TELEPLOT_UPDATE_INTERVAL_MS
-#define TELEPLOT_UPDATE_INTERVAL_MS 100UL
+#define TELEPLOT_UPDATE_INTERVAL_MS 250UL
 #endif
 
 static unsigned long s_last_update_time = 0;
@@ -46,35 +46,14 @@ void teleplot_update_pid(float setpoint, float process_value, float output,
 
     // Вывод данных в формате Teleplot
     // Формат: >имя_переменной:значение
+    // Выводим все данные одним пакетом (пачкой)
+    // Используем \r\n для полной совместимости с поведением Serial.println,
+    // так как некоторые парсеры могут ожидать возврат каретки.
 
-    // Уставка температуры
-    Serial.print(">setpoint:");
-    Serial.println(setpoint, 2);
-
-    // Текущая температура процесса
-    Serial.print(">pv:");
-    Serial.println(process_value, 2);
-
-    // Выход PID контроллера (0-100%)
-    Serial.print(">output:");
-    Serial.println(output, 2);
-
-    // P-составляющая
-    Serial.print(">p_term:");
-    Serial.println(p_term, 4);
-
-    // I-составляющая
-    Serial.print(">i_term:");
-    Serial.println(i_term, 4);
-
-    // D-составляющая
-    Serial.print(">d_term:");
-    Serial.println(d_term, 4);
-
-    // Можно добавить ошибку регулирования
     float error = setpoint - process_value;
-    Serial.print(">error:");
-    Serial.println(error, 2);
+
+    Serial.printf(">setpoint:%.2f\r\n>pv:%.2f\r\n>output:%.2f\r\n>p_term:%.4f\r\n>i_term:%.4f\r\n>d_term:%.4f\r\n>error:%.2f\r\n",
+                  setpoint, process_value, output, p_term, i_term, d_term, error);
 }
 
 void teleplot_plot(const char *name, float value) {

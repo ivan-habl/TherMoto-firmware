@@ -1,5 +1,6 @@
 #include "actions.h"
 #include "screens.h"
+#include "storage_manager.h"
 #include "ui.h"
 
 #include "encoder.h"
@@ -15,11 +16,16 @@ void action_to_setup_screen(lv_event_t *e) {
 }
 
 void action_to_main_screen(lv_event_t *e) {
+    // Сохраняем настройки ТОЛЬКО если это не событие загрузки экрана (при старте)
+    // Иначе мы перезапишем сохраненные настройки дефолтными значениями
+    if (lv_event_get_code(e) != LV_EVENT_SCREEN_LOADED) {
+        storage_save();
+    }
+
     lv_indev_set_group(my_indev, groups.encoder_group_screen_main);
     // LVGL автоматически установит визуальное состояние фокуса
     lv_group_focus_obj(objects.key_to_settings_page);
 }
-
 // ============================================================================
 // sTune UI Actions - Additional Functions for Flow Integration
 // ============================================================================
