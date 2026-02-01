@@ -1,16 +1,12 @@
 #include "encoder.h"
+#include "setup.h"
 #include <Arduino.h>
 #include <EncButton.h>
 
-// -- Pins
-#define ENCODER_A_PIN 18
-#define ENCODER_B_PIN 19
-#define ENCODER_SW_PIN 12
-
-static uint16_t encoder_sensitivity = 1; // По умолчанию 1:1
+static uint16_t encoder_sensitivity = ENC_SENSITIVITY_DEFAULT;
 
 // -- Encoder
-EncButton enc(ENCODER_A_PIN, ENCODER_B_PIN, ENCODER_SW_PIN);
+EncButton enc(PIN_ENC_A, PIN_ENC_B, PIN_ENC_SW);
 
 // -- Button event handling
 static encoder_button_callback_t button_callback = nullptr;

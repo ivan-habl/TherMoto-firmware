@@ -1,9 +1,16 @@
 #ifndef TELEPLOT_H
 #define TELEPLOT_H
 
+// Определите TELEPLOT_ENABLE как 0 в platformio.ini или здесь, чтобы отключить логирование
+#ifndef TELEPLOT_ENABLE
+#define TELEPLOT_ENABLE 1
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+#if TELEPLOT_ENABLE
 
 /**
  * @brief Инициализация Teleplot (проверка, что Serial готов)
@@ -44,6 +51,31 @@ void teleplot_set_enabled(bool enabled);
  * @return true если вывод включен
  */
 bool teleplot_is_enabled();
+
+#else // TELEPLOT_ENABLE == 0
+
+static inline void teleplot_init() {}
+static inline void teleplot_update_pid(float setpoint, float process_value, float output,
+                                       float p_term, float i_term, float d_term) {
+    (void)setpoint;
+    (void)process_value;
+    (void)output;
+    (void)p_term;
+    (void)i_term;
+    (void)d_term;
+}
+static inline void teleplot_plot(const char *name, float value) {
+    (void)name;
+    (void)value;
+}
+static inline void teleplot_set_enabled(bool enabled) {
+    (void)enabled;
+}
+static inline bool teleplot_is_enabled() {
+    return false;
+}
+
+#endif // TELEPLOT_ENABLE
 
 #ifdef __cplusplus
 }

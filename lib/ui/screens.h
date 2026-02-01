@@ -22,7 +22,7 @@ typedef struct _objects_t {
     lv_obj_t *key_to_settings_page;
     lv_obj_t *toggle_heater_screen_main;
     lv_obj_t *key_to_main_page;
-    lv_obj_t *switch_stune_screen_main;
+    lv_obj_t *switch_stune;
     lv_obj_t *pv;
     lv_obj_t *gouge_setpoint_temperature_screen_main;
     lv_obj_t *obj0;

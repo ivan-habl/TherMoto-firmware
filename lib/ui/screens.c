@@ -84,9 +84,9 @@ static void event_handler_cb_screen_setup_screen_setup(lv_event_t *e) {
     if (event == LV_EVENT_SCREEN_LOAD_START) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.switch_stune_screen_main);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.switch_stune);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.key_to_main_page);
     }
     
@@ -107,7 +107,7 @@ static void event_handler_cb_screen_setup_key_to_main_page(lv_event_t *e) {
     }
 }
 
-static void event_handler_cb_screen_setup_switch_stune_screen_main(lv_event_t *e) {
+static void event_handler_cb_screen_setup_switch_stune(lv_event_t *e) {
     lv_event_code_t event = lv_event_get_code(e);
     void *flowState = lv_event_get_user_data(e);
     (void)flowState;
@@ -129,7 +129,7 @@ void create_screen_screen_main() {
     lv_obj_set_pos(obj, 0, 0);
     lv_obj_set_size(obj, 320, 240);
     lv_obj_add_event_cb(obj, event_handler_cb_screen_main_screen_main, LV_EVENT_ALL, flowState);
-    lv_obj_add_state(obj, LV_STATE_FOCUS_KEY);
+    lv_obj_add_state(obj, LV_STATE_FOCUS_KEY|LV_STATE_FOCUSED);
     {
         lv_obj_t *parent_obj = obj;
         {
@@ -400,12 +400,12 @@ void create_screen_screen_setup() {
             lv_label_set_text(obj, "");
         }
         {
-            // switch_stune_screen_main
+            // switch_stune
             lv_obj_t *obj = lv_switch_create(parent_obj);
-            objects.switch_stune_screen_main = obj;
+            objects.switch_stune = obj;
             lv_obj_set_pos(obj, 157, 81);
             lv_obj_set_size(obj, 50, 25);
-            lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_switch_stune_screen_main, LV_EVENT_ALL, flowState);
+            lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_switch_stune, LV_EVENT_ALL, flowState);
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
@@ -451,11 +451,11 @@ void tick_screen_screen_setup() {
     }
     {
         bool new_val = evalBooleanProperty(flowState, 7, 3, "Failed to evaluate Checked state");
-        bool cur_val = lv_obj_has_state(objects.switch_stune_screen_main, LV_STATE_CHECKED);
+        bool cur_val = lv_obj_has_state(objects.switch_stune, LV_STATE_CHECKED);
         if (new_val != cur_val) {
-            tick_value_change_obj = objects.switch_stune_screen_main;
-            if (new_val) lv_obj_add_state(objects.switch_stune_screen_main, LV_STATE_CHECKED);
-            else lv_obj_clear_state(objects.switch_stune_screen_main, LV_STATE_CHECKED);
+            tick_value_change_obj = objects.switch_stune;
+            if (new_val) lv_obj_add_state(objects.switch_stune, LV_STATE_CHECKED);
+            else lv_obj_clear_state(objects.switch_stune, LV_STATE_CHECKED);
             tick_value_change_obj = NULL;
         }
     }
@@ -472,7 +472,7 @@ void ui_create_groups() {
 }
 
 static const char *screen_names[] = { "screen_main", "screen_setup" };
-static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "toggle_heater_screen_main", "key_to_main_page", "switch_stune_screen_main", "pv", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "chart_temperature_main", "vertical", "horisontal", "obj2", "obj3", "kp", "kp_1", "kp_2" };
+static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "toggle_heater_screen_main", "key_to_main_page", "switch_stune", "pv", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "chart_temperature_main", "vertical", "horisontal", "obj2", "obj3", "kp", "kp_1", "kp_2" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 

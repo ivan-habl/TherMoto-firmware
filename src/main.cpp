@@ -3,6 +3,7 @@
 #include "max6675_sensor.h"
 #include "pid_controller.h"
 #include "screens.h"
+#include "setup.h"
 #include "storage_manager.h"
 #include "teleplot.h"
 #include "ui.h"
@@ -14,14 +15,14 @@
 extern groups_t groups;
 
 void setup() {
-    Serial.begin(115200);
+    Serial.begin(SERIAL_BAUD_RATE);
     delay(1000);
 
     Serial.println("\n\n=== ESP32-C3 LVGL Start ===");
 
     // Initialize Hardware Watchdog Timer (10 seconds timeout)
     esp_task_wdt_config_t wdt_config = {
-        .timeout_ms = 10000, // 10 seconds
+        .timeout_ms = WDT_TIMEOUT_MS, // 10 seconds
         .idle_core_mask = 0,
         .trigger_panic = true};
     esp_task_wdt_init(&wdt_config);
@@ -58,6 +59,7 @@ void loop() {
 
     // Опрос энкодера (EncButton требует регулярного polling)
     encoder_tick();
+    storage_tick(); // Проверка отложенного сохранения настроек
     loop_max6675();
 
     // Цикл ПИД-регулятора: вход = vars.temperature_ma6675, уставка = vars.setpoint_temperature

@@ -1,6 +1,8 @@
 #include "teleplot.h"
 #include <Arduino.h>
 
+#if TELEPLOT_ENABLE
+
 // Флаг включения вывода в Teleplot
 static bool s_enabled = true;
 
@@ -84,3 +86,5 @@ void teleplot_set_enabled(bool enabled) {
 bool teleplot_is_enabled() {
     return s_enabled;
 }
+
+#endif // TELEPLOT_ENABLE

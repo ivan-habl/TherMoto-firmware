@@ -15,6 +15,9 @@ void storage_load();
 // Сохранение текущих переменных UI в файл
 void storage_save();
 
+// Периодическая проверка изменений и автосохранение
+void storage_tick();
+
 #ifdef __cplusplus
 }
 #endif

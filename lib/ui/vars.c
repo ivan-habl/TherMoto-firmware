@@ -3,7 +3,7 @@
 volatile float temperature_ma6675;
 volatile int32_t setpoint_temperature;
 volatile bool toggle_stune = false;
-volatile bool toggle_heater = true;
+volatile bool toggle_heater = false;
 volatile float pid_kp = 0.0f;
 volatile float pid_ki = 0.0f;
 volatile float pid_kd = 0.0f;

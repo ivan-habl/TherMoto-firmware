@@ -1,15 +1,11 @@
 #include "max6675_sensor.h"
 #include "max6675.h"
+#include "setup.h"
 #include "vars.h"
 #include <Arduino.h>
 #include <Preferences.h>
 
-// GPIOs for software SPI
-#define SCK_PIN 5
-#define CS_PIN 4
-#define SO_PIN 0
-
-MAX6675 thermocouple(CS_PIN, SO_PIN, SCK_PIN);
+MAX6675 thermocouple(PIN_MAX6675_CS, PIN_MAX6675_SO, PIN_MAX6675_SCK);
 
 // Error tracking
 static uint32_t consecutive_errors = 0;
@@ -78,7 +74,8 @@ void loop_max6675() {
         }
 
         // Periodic success logging (every 1 second)
-        if (millis() - last_success_log > 1000) {
+        // Disable logging if sTune is running (status == 1) to avoid polluting the serial output
+        if (get_var_stune_status() != 1 && (millis() - last_success_log > 1000)) {
             Serial.printf("MAX6675: Temperature %.2f°C\n", temp);
             last_success_log = millis();
         }

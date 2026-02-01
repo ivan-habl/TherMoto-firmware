@@ -1,4 +1,5 @@
 #include "pid_controller.h"
+#include "setup.h"
 #include "teleplot.h"
 #include "vars.h"
 #include <Arduino.h>
@@ -8,66 +9,6 @@
 #include <sTune.h>
 
 // Prototypes for added UI vars (kept in vars.c)
-
-// SSR pin on GPIO01
-#ifndef SSR_PIN
-#define SSR_PIN 1
-#endif
-
-// Time-proportional control window (ms)
-#ifndef PID_WINDOW_MS
-#define PID_WINDOW_MS 2000UL
-#endif
-
-// PID sample time (ms)
-#ifndef PID_SAMPLE_MS
-#define PID_SAMPLE_MS 200UL
-#endif
-
-// PID tunings (initial defaults)
-#ifndef PID_KP
-#define PID_KP 12.0f
-#endif
-#ifndef PID_KI
-#define PID_KI 0.5f
-#endif
-#ifndef PID_KD
-#define PID_KD 0.0f
-#endif
-
-// sTune configuration (can be overridden with -D flags)
-#ifndef STUNE_INPUT_SPAN
-#define STUNE_INPUT_SPAN 300.0f
-#endif
-#ifndef STUNE_OUTPUT_SPAN
-#define STUNE_OUTPUT_SPAN ((float)PID_WINDOW_MS)
-#endif
-#ifndef STUNE_OUTPUT_STEP
-#define STUNE_OUTPUT_STEP (STUNE_OUTPUT_SPAN / 20.0f)
-#endif
-#ifndef STUNE_TEST_TIME_SEC
-#define STUNE_TEST_TIME_SEC 600UL
-#endif
-#ifndef STUNE_SETTLE_TIME_SEC
-#define STUNE_SETTLE_TIME_SEC 10UL
-#endif
-#ifndef STUNE_SAMPLES
-#define STUNE_SAMPLES 300U
-#endif
-#ifndef STUNE_TEMP_LIMIT
-#define STUNE_TEMP_LIMIT 350.0f
-#endif
-
-// Safety limits
-#ifndef MAX_SENSOR_ERROR_TIME_MS
-#define MAX_SENSOR_ERROR_TIME_MS 5000UL // 5 sec without valid data = emergency
-#endif
-#ifndef ABSOLUTE_MAX_TEMP
-#define ABSOLUTE_MAX_TEMP 380.0f // Absolute maximum temperature before emergency stop
-#endif
-#ifndef EMERGENCY_HYSTERESIS
-#define EMERGENCY_HYSTERESIS 10.0f // Temperature must drop 10°C below limit to clear emergency
-#endif
 
 // Process variables
 static float input = 0.0f;
@@ -130,9 +71,9 @@ static void load_pid_coefficients() {
             Serial.println("ℹ️ No saved PID coefficients in NVS, using defaults");
         }
         // Set defaults
-        set_var_pid_kp(PID_KP);
-        set_var_pid_ki(PID_KI);
-        set_var_pid_kd(PID_KD);
+        set_var_pid_kp(PID_DEFAULT_KP);
+        set_var_pid_ki(PID_DEFAULT_KI);
+        set_var_pid_kd(PID_DEFAULT_KD);
     }
 }
 
@@ -142,9 +83,9 @@ static void stune_configure() {
     tuner.SetTuningMethod(sTune::ZN_PID);
     tuner.Configure(
         STUNE_INPUT_SPAN,
-        STUNE_OUTPUT_SPAN,
+        STUNE_OUTPUT_SPAN_DEF,
         0.0f,
-        STUNE_OUTPUT_STEP,
+        STUNE_OUTPUT_STEP_DEF,
         (uint32_t)STUNE_TEST_TIME_SEC,
         (uint32_t)STUNE_SETTLE_TIME_SEC,
         (uint16_t)STUNE_SAMPLES);
@@ -153,10 +94,11 @@ static void stune_configure() {
 
 static void stune_begin() {
     stune_active = true;
+    teleplot_set_enabled(false); // Disable Teleplot during autotune
     stune_debounce = 1;
     pid.SetMode(QuickPID::Control::manual);
     output = 0.0f;
-    digitalWrite(SSR_PIN, LOW);
+    digitalWrite(PIN_SSR, LOW);
     set_var_stune_status(1); // 1 = running
     Serial.println("🔧 Autotune started");
 }
@@ -177,15 +119,16 @@ static void stune_finish_apply(float Kp, float Ki, float Kd) {
     stune_debounce = 0;
     stune_active = false;
     set_var_toggle_stune(false);
-    set_var_stune_status(2); // 2 = completed
-    digitalWrite(SSR_PIN, LOW);
+    set_var_stune_status(2);    // 2 = completed
+    teleplot_set_enabled(true); // Re-enable Teleplot
+    digitalWrite(PIN_SSR, LOW);
 
     Serial.printf("✅ Autotune complete: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", Kp, Ki, Kd);
 }
 
 void pid_setup() {
-    pinMode(SSR_PIN, OUTPUT);
-    digitalWrite(SSR_PIN, LOW);
+    pinMode(PIN_SSR, OUTPUT);
+    digitalWrite(PIN_SSR, LOW);
 
     setpoint = (float)get_var_setpoint_temperature();
     set_var_stune_status(0); // 0 = idle/off
@@ -203,8 +146,8 @@ void pid_setup() {
         pid.SetTunings(KpS, KiS, KdS);
         Serial.printf("PID: Using stored tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", KpS, KiS, KdS);
     } else {
-        pid.SetTunings(PID_KP, PID_KI, PID_KD);
-        Serial.printf("PID: Using default tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", PID_KP, PID_KI, PID_KD);
+        pid.SetTunings(PID_DEFAULT_KP, PID_DEFAULT_KI, PID_DEFAULT_KD);
+        Serial.printf("PID: Using default tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", PID_DEFAULT_KP, PID_DEFAULT_KI, PID_DEFAULT_KD);
     }
     pid.SetOutputLimits(0.0f, (float)PID_WINDOW_MS);
     pid.SetSampleTimeUs((uint32_t)PID_SAMPLE_MS * 1000UL);
@@ -247,7 +190,7 @@ void pid_loop() {
         consecutive_sensor_errors++;
 
         // Immediate shutdown
-        digitalWrite(SSR_PIN, LOW);
+        digitalWrite(PIN_SSR, LOW);
         set_var_pid_out(0);
         windowStart = millis();
 
@@ -273,7 +216,7 @@ void pid_loop() {
     if (input > ABSOLUTE_MAX_TEMP) {
         if (!emergency_stop) {
             emergency_stop = true;
-            digitalWrite(SSR_PIN, LOW);
+            digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
             Serial.printf("🚨 EMERGENCY STOP: Temperature %.1f°C exceeds limit %.1f°C\n",
                           input, ABSOLUTE_MAX_TEMP);
@@ -282,7 +225,7 @@ void pid_loop() {
 
     // Keep SSR off during emergency stop
     if (emergency_stop) {
-        digitalWrite(SSR_PIN, LOW);
+        digitalWrite(PIN_SSR, LOW);
         set_var_pid_out(0);
         // Emergency stop can only be reset manually via pid_reset_emergency()
         return;
@@ -311,9 +254,10 @@ void pid_loop() {
             Serial.println("⚠️ Остановка автотюна: переключатель выключен пользователем");
             stune_active = false;
             set_var_toggle_stune(false);
-            set_var_stune_status(0); // 0 = idle
+            set_var_stune_status(0);    // 0 = idle
+            teleplot_set_enabled(true); // Re-enable Teleplot
             pid.SetMode(QuickPID::Control::automatic);
-            digitalWrite(SSR_PIN, LOW);
+            digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
             windowStart = millis();
             return;
@@ -322,9 +266,10 @@ void pid_loop() {
             Serial.println("⚠️ Остановка автотюна: нагреватель выключен");
             stune_active = false;
             set_var_toggle_stune(false);
-            set_var_stune_status(0); // 0 = idle
+            set_var_stune_status(0);    // 0 = idle
+            teleplot_set_enabled(true); // Re-enable Teleplot
             pid.SetMode(QuickPID::Control::automatic);
-            digitalWrite(SSR_PIN, LOW);
+            digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
             windowStart = millis();
             return;
@@ -333,9 +278,10 @@ void pid_loop() {
             Serial.println("⚠️ Остановка автотюна: уставка температуры <= 0");
             stune_active = false;
             set_var_toggle_stune(false);
-            set_var_stune_status(0); // 0 = idle
+            set_var_stune_status(0);    // 0 = idle
+            teleplot_set_enabled(true); // Re-enable Teleplot
             pid.SetMode(QuickPID::Control::automatic);
-            digitalWrite(SSR_PIN, LOW);
+            digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
             windowStart = millis();
             return;
@@ -343,7 +289,7 @@ void pid_loop() {
     } else {
         // Обычный режим - проверяем условия для работы PID
         if (!get_var_toggle_heater()) {
-            digitalWrite(SSR_PIN, LOW);
+            digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
             output = 0.0f;
             pid.Reset(); // Reset PID integral and derivative terms
@@ -352,7 +298,7 @@ void pid_loop() {
         }
 
         if (setpoint <= 0.0f) {
-            digitalWrite(SSR_PIN, LOW);
+            digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
             output = 0.0f;
             pid.Reset(); // Reset PID integral and derivative terms
@@ -362,8 +308,8 @@ void pid_loop() {
     }
 
     if (stune_active) {
-        // sTune manages SSR via soft PWM on SSR_PIN
-        (void)tuner.softPwm(SSR_PIN, input, output, setpoint, STUNE_OUTPUT_SPAN, stune_debounce);
+        // sTune manages SSR via soft PWM on PIN_SSR
+        (void)tuner.softPwm(PIN_SSR, input, output, setpoint, STUNE_OUTPUT_SPAN_DEF, stune_debounce);
         switch (tuner.Run()) {
         case tuner.sample:
             input = pv;
@@ -373,7 +319,7 @@ void pid_loop() {
             tuner.GetAutoTunings(&Kp, &Ki, &Kd);
             pid.SetProportionalMode(QuickPID::pMode::pOnMeas);
             pid.SetAntiWindupMode(QuickPID::iAwMode::iAwClamp);
-            output = STUNE_OUTPUT_STEP;
+            output = STUNE_OUTPUT_STEP_DEF;
             stune_finish_apply(Kp, Ki, Kd);
             break;
         }
@@ -384,8 +330,8 @@ void pid_loop() {
         }
 
         // Update UI during autotune (no telemetry to reduce noise)
-        // Show calculated percent as output/STUNE_OUTPUT_SPAN*100 with rounding to 2 decimals
-        float duty_percent = (output / (float)STUNE_OUTPUT_SPAN) * 100.0f;
+        // Show calculated percent as output/STUNE_OUTPUT_SPAN_DEF*100 with rounding to 2 decimals
+        float duty_percent = (output / (float)STUNE_OUTPUT_SPAN_DEF) * 100.0f;
         if (!isfinite(duty_percent))
             duty_percent = 0.0f;
         float duty_percent_rounded = roundf(duty_percent * 100.0f) / 100.0f;
@@ -394,7 +340,7 @@ void pid_loop() {
         else if (duty_percent_rounded > 100.0f)
             duty_percent_rounded = 100.0f;
         set_var_pid_duty_percent(duty_percent_rounded);
-        set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
+        set_var_pid_out(digitalRead(PIN_SSR) ? 255 : 0);
 
         return;
     }
@@ -425,7 +371,7 @@ void pid_loop() {
 
     unsigned long onTime = (unsigned long)output;
     bool on = ((now - windowStart) < onTime);
-    digitalWrite(SSR_PIN, on ? HIGH : LOW);
+    digitalWrite(PIN_SSR, on ? HIGH : LOW);
 
     // Update UI variable for SSR duty cycle display (%)
     float duty_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
@@ -438,5 +384,5 @@ void pid_loop() {
     else if (duty_percent_rounded > 100.0f)
         duty_percent_rounded = 100.0f;
     set_var_pid_duty_percent(duty_percent_rounded);
-    set_var_pid_out(digitalRead(SSR_PIN) ? 255 : 0);
+    set_var_pid_out(digitalRead(PIN_SSR) ? 255 : 0);
 }
