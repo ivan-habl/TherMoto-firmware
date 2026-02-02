@@ -25,6 +25,7 @@ static void event_handler_cb_screen_main_screen_main(lv_event_t *e) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.toggle_heater_screen_main);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.key_enable_heater_screen_main);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.key_to_settings_page);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.gouge_setpoint_temperature_screen_main);
         // group: encoder_group_screen_setup
@@ -130,25 +131,28 @@ void create_screen_screen_main() {
     lv_obj_set_size(obj, 320, 240);
     lv_obj_add_event_cb(obj, event_handler_cb_screen_main_screen_main, LV_EVENT_ALL, flowState);
     lv_obj_add_state(obj, LV_STATE_FOCUS_KEY|LV_STATE_FOCUSED);
+    lv_obj_set_style_bg_color(obj, lv_color_hex(0xff09e0c9), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_grad_dir(obj, LV_GRAD_DIR_VER, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_grad_color(obj, lv_color_hex(0xffd4ab28), LV_PART_MAIN | LV_STATE_DEFAULT);
     {
         lv_obj_t *parent_obj = obj;
         {
             // key_to_settings_page
             lv_obj_t *obj = lv_button_create(parent_obj);
             objects.key_to_settings_page = obj;
-            lv_obj_set_pos(obj, 220, 0);
-            lv_obj_set_size(obj, 100, 50);
+            lv_obj_set_pos(obj, 282, 3);
+            lv_obj_set_size(obj, 35, 35);
             lv_obj_add_event_cb(obj, event_handler_cb_screen_main_key_to_settings_page, LV_EVENT_ALL, flowState);
-            lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
             {
                 lv_obj_t *parent_obj = obj;
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
+                    objects.obj1 = obj;
                     lv_obj_set_pos(obj, 0, 0);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text(obj, "Настройки");
+                    lv_label_set_text(obj, "");
                 }
             }
         }
@@ -181,8 +185,8 @@ void create_screen_screen_main() {
             // gouge_setpoint_temperature_screen_main
             lv_obj_t *obj = lv_arc_create(parent_obj);
             objects.gouge_setpoint_temperature_screen_main = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, 94, 90);
+            lv_obj_set_pos(obj, 9, 7);
+            lv_obj_set_size(obj, 83, 79);
             lv_arc_set_range(obj, 0, 300);
             lv_obj_add_event_cb(obj, event_handler_cb_screen_main_gouge_setpoint_temperature_screen_main, LV_EVENT_ALL, flowState);
             lv_obj_set_style_border_color(obj, lv_color_hex(0xff2912d4), LV_PART_MAIN | LV_STATE_FOCUSED);
@@ -207,15 +211,6 @@ void create_screen_screen_main() {
         }
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
-            objects.obj1 = obj;
-            lv_obj_set_pos(obj, 94, 45);
-            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_obj_set_style_text_font(obj, &lv_font_montserrat_36, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_text_color(obj, lv_color_hex(0xff0fff00), LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text(obj, "");
-        }
-        {
-            lv_obj_t *obj = lv_label_create(parent_obj);
             objects.obj3 = obj;
             lv_obj_set_pos(obj, 233, 63);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -226,15 +221,20 @@ void create_screen_screen_main() {
             // chart_temperature_main
             lv_obj_t *obj = lv_chart_create(parent_obj);
             objects.chart_temperature_main = obj;
-            lv_obj_set_pos(obj, 35, 134);
-            lv_obj_set_size(obj, 277, 80);
+            lv_obj_set_pos(obj, 34, 132);
+            lv_obj_set_size(obj, 276, 81);
+            lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
         }
         {
             // vertical
             lv_obj_t *obj = lv_scale_create(parent_obj);
             objects.vertical = obj;
-            lv_obj_set_pos(obj, 10, 134);
-            lv_obj_set_size(obj, 25, 79);
+            lv_obj_set_pos(obj, 9, 133);
+            lv_obj_set_size(obj, 25, 80);
             lv_scale_set_mode(obj, LV_SCALE_MODE_VERTICAL_LEFT);
             lv_scale_set_range(obj, 0, 300);
             lv_scale_set_total_tick_count(obj, 16);
@@ -249,15 +249,35 @@ void create_screen_screen_main() {
             lv_obj_t *obj = lv_scale_create(parent_obj);
             objects.horisontal = obj;
             lv_obj_set_pos(obj, 35, 213);
-            lv_obj_set_size(obj, 277, 1);
+            lv_obj_set_size(obj, 275, 1);
             lv_scale_set_mode(obj, LV_SCALE_MODE_HORIZONTAL_BOTTOM);
             lv_scale_set_range(obj, 0, 10);
-            lv_scale_set_total_tick_count(obj, 31);
+            lv_scale_set_total_tick_count(obj, 51);
             lv_scale_set_major_tick_every(obj, 5);
             lv_scale_set_label_show(obj, true);
             lv_obj_set_style_length(obj, 5, LV_PART_ITEMS | LV_STATE_DEFAULT);
             lv_obj_set_style_length(obj, 10, LV_PART_INDICATOR | LV_STATE_DEFAULT);
             lv_obj_set_style_text_font(obj, ui_font_roboto_variable_12, LV_PART_MAIN | LV_STATE_DEFAULT);
+        }
+        {
+            // key_enable_heater_screen_main
+            lv_obj_t *obj = lv_button_create(parent_obj);
+            objects.key_enable_heater_screen_main = obj;
+            lv_obj_set_pos(obj, 124, 84);
+            lv_obj_set_size(obj, 35, 35);
+            lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_radius(obj, 50, LV_PART_MAIN | LV_STATE_DEFAULT);
+            {
+                lv_obj_t *parent_obj = obj;
+                {
+                    lv_obj_t *obj = lv_label_create(parent_obj);
+                    objects.obj4 = obj;
+                    lv_obj_set_pos(obj, 0, 0);
+                    lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+                    lv_obj_set_style_align(obj, LV_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                    lv_label_set_text(obj, "");
+                }
+            }
         }
     }
     
@@ -267,6 +287,15 @@ void create_screen_screen_main() {
 void tick_screen_screen_main() {
     void *flowState = getFlowState(0, 0);
     (void)flowState;
+    {
+        const char *new_val = evalTextProperty(flowState, 2, 3, "Failed to evaluate Text in Label widget");
+        const char *cur_val = lv_label_get_text(objects.obj1);
+        if (strcmp(new_val, cur_val) != 0) {
+            tick_value_change_obj = objects.obj1;
+            lv_label_set_text(objects.obj1, new_val);
+            tick_value_change_obj = NULL;
+        }
+    }
     {
         const char *new_val = evalTextProperty(flowState, 3, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.obj2);
@@ -317,19 +346,19 @@ void tick_screen_screen_main() {
     }
     {
         const char *new_val = evalTextProperty(flowState, 9, 3, "Failed to evaluate Text in Label widget");
-        const char *cur_val = lv_label_get_text(objects.obj1);
-        if (strcmp(new_val, cur_val) != 0) {
-            tick_value_change_obj = objects.obj1;
-            lv_label_set_text(objects.obj1, new_val);
-            tick_value_change_obj = NULL;
-        }
-    }
-    {
-        const char *new_val = evalTextProperty(flowState, 10, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.obj3);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.obj3;
             lv_label_set_text(objects.obj3, new_val);
+            tick_value_change_obj = NULL;
+        }
+    }
+    {
+        const char *new_val = evalTextProperty(flowState, 14, 3, "Failed to evaluate Text in Label widget");
+        const char *cur_val = lv_label_get_text(objects.obj4);
+        if (strcmp(new_val, cur_val) != 0) {
+            tick_value_change_obj = objects.obj4;
+            lv_label_set_text(objects.obj4, new_val);
             tick_value_change_obj = NULL;
         }
     }
@@ -472,7 +501,7 @@ void ui_create_groups() {
 }
 
 static const char *screen_names[] = { "screen_main", "screen_setup" };
-static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "toggle_heater_screen_main", "key_to_main_page", "switch_stune", "pv", "gouge_setpoint_temperature_screen_main", "obj0", "obj1", "chart_temperature_main", "vertical", "horisontal", "obj2", "obj3", "kp", "kp_1", "kp_2" };
+static const char *object_names[] = { "screen_main", "screen_setup", "key_to_settings_page", "toggle_heater_screen_main", "key_to_main_page", "switch_stune", "pv", "gouge_setpoint_temperature_screen_main", "obj0", "chart_temperature_main", "vertical", "horisontal", "key_enable_heater_screen_main", "obj1", "obj2", "obj3", "obj4", "kp", "kp_1", "kp_2" };
 static const char *group_names[] = { "encoder_group_screen_main", "encoder_group_screen_setup" };
 
 

@@ -26,12 +26,14 @@ typedef struct _objects_t {
     lv_obj_t *pv;
     lv_obj_t *gouge_setpoint_temperature_screen_main;
     lv_obj_t *obj0;
-    lv_obj_t *obj1;
     lv_obj_t *chart_temperature_main;
     lv_obj_t *vertical;
     lv_obj_t *horisontal;
+    lv_obj_t *key_enable_heater_screen_main;
+    lv_obj_t *obj1;
     lv_obj_t *obj2;
     lv_obj_t *obj3;
+    lv_obj_t *obj4;
     lv_obj_t *kp;
     lv_obj_t *kp_1;
     lv_obj_t *kp_2;

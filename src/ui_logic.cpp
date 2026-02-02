@@ -21,7 +21,23 @@ void ui_logic_init(void) {
     lv_chart_set_update_mode(objects.chart_temperature_main, LV_CHART_UPDATE_MODE_SHIFT);
 
     // 2. Настройка сетки (опционально)
-    lv_chart_set_div_line_count(objects.chart_temperature_main, 5, 5);
+    // Разлиновка графика согласно шкалам:
+    // Ось Y: 3 основных интервала (0-100, 100-200, 200-300) -> 2 линии сетки
+    // Ось X: 10 основных интервалов -> 9 линий сетки
+    lv_chart_set_div_line_count(objects.chart_temperature_main, 4, 11);
+
+    // Настройка шкал (переопределяем значения из EEZ Studio для соответствия требованиям)
+    if (objects.vertical) {
+        lv_scale_set_range(objects.vertical, 0, 300);
+        lv_scale_set_total_tick_count(objects.vertical, 16); // 15 интервалов по 20 единиц
+        lv_scale_set_major_tick_every(objects.vertical, 5);  // Основные каждые 100 (5 * 20)
+    }
+
+    if (objects.horisontal) {
+        lv_scale_set_range(objects.horisontal, 0, 10);
+        lv_scale_set_total_tick_count(objects.horisontal, 51); // 50 интервалов (10 * 5)
+        lv_scale_set_major_tick_every(objects.horisontal, 5);  // Основные каждое целое число
+    }
 
     // 3. Настройка диапазона и количества точек
     lv_chart_set_range(objects.chart_temperature_main, LV_CHART_AXIS_PRIMARY_Y, CHART_RANGE_MIN, CHART_RANGE_MAX);
