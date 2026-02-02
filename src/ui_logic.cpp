@@ -22,8 +22,8 @@ void ui_logic_init(void) {
 
     // 2. Настройка сетки (опционально)
     // Разлиновка графика согласно шкалам:
-    // Ось Y: 3 основных интервала (0-100, 100-200, 200-300) -> 2 линии сетки
-    // Ось X: 10 основных интервалов -> 9 линий сетки
+    // Ось Y: 3 основных интервала (0-100, 100-200, 200-300) -> 4 линии сетки
+    // Ось X: 10 основных интервалов -> 11 линий сетки
     lv_chart_set_div_line_count(objects.chart_temperature_main, 4, 11);
 
     // Настройка шкал (переопределяем значения из EEZ Studio для соответствия требованиям)
@@ -50,6 +50,10 @@ void ui_logic_init(void) {
     // Текущая температура - Красный
     ser_process = lv_chart_add_series(objects.chart_temperature_main, lv_palette_main(LV_PALETTE_RED), LV_CHART_AXIS_PRIMARY_Y);
 
+    // Очистка истории графика от мусора (заполняем нулями)
+    lv_chart_set_all_value(objects.chart_temperature_main, ser_setpoint, 0);
+    lv_chart_set_all_value(objects.chart_temperature_main, ser_process, 0);
+
     Serial.println("UI Logic: Chart initialized with 2 series");
 }
 
@@ -65,6 +69,16 @@ void ui_update_charts(float setpoint, float current) {
         return;
     }
     last_chart_update = now;
+
+    // // 1. Защита от "мусора" в уставке (например, если из памяти загрузилось огромное число)
+    // if (setpoint > 500.0f || setpoint < 0.0f) {
+    //     setpoint = 0.0f;
+    // }
+
+    // // 2. Защита от ошибок датчика (первые показания могут быть неверными)
+    // if (current > 500.0f || current < -50.0f) {
+    //     current = 0.0f;
+    // }
 
     // Добавление новых значений (сдвиг графика)
     lv_chart_set_next_value(objects.chart_temperature_main, ser_setpoint, (int32_t)setpoint);

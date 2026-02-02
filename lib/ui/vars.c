@@ -1,7 +1,7 @@
 #include "vars.h"
 
-volatile float temperature_ma6675;
-volatile int32_t setpoint_temperature;
+volatile float temperature_ma6675 = 0.0f;
+volatile int32_t setpoint_temperature = 0;
 volatile bool toggle_stune = false;
 volatile bool toggle_heater = false;
 volatile float pid_kp = 0.0f;
