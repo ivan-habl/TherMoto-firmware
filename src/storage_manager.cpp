@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <Preferences.h>
+#include <math.h>
 
 Preferences preferences;
 
@@ -119,15 +120,15 @@ void storage_tick() {
         prev_loop_setpoint = current_setpoint;
         changed = true;
     }
-    if (current_kp != prev_loop_kp) {
+    if (fabsf(current_kp - prev_loop_kp) > 0.0001f) {
         prev_loop_kp = current_kp;
         changed = true;
     }
-    if (current_ki != prev_loop_ki) {
+    if (fabsf(current_ki - prev_loop_ki) > 0.0001f) {
         prev_loop_ki = current_ki;
         changed = true;
     }
-    if (current_kd != prev_loop_kd) {
+    if (fabsf(current_kd - prev_loop_kd) > 0.0001f) {
         prev_loop_kd = current_kd;
         changed = true;
     }
@@ -144,11 +145,11 @@ void storage_tick() {
 
         if (current_setpoint != last_saved_setpoint)
             needs_save = true;
-        if (current_kp != last_saved_kp)
+        if (fabsf(current_kp - last_saved_kp) > 0.0001f)
             needs_save = true;
-        if (current_ki != last_saved_ki)
+        if (fabsf(current_ki - last_saved_ki) > 0.0001f)
             needs_save = true;
-        if (current_kd != last_saved_kd)
+        if (fabsf(current_kd - last_saved_kd) > 0.0001f)
             needs_save = true;
 
         if (needs_save) {

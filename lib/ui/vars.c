@@ -1,21 +1,22 @@
 #include "vars.h"
 
-volatile float temperature_ma6675 = 0.0f;
-volatile int32_t setpoint_temperature = 0;
-volatile bool toggle_stune = false;
-volatile bool toggle_heater = false;
-volatile float pid_kp = 0.0f;
-volatile float pid_ki = 0.0f;
-volatile float pid_kd = 0.0f;
-volatile uint8_t pid_out = 0;
-volatile uint8_t stune_status = 0;
-volatile float pid_duty_percent = 0.0f;
-volatile bool reset_emergency_flag = false;
+float temperature_ma6675 = 0.0f;
+int32_t setpoint_temperature = 0;
 
-volatile float pid_tune_time = 0.0f;
-volatile int32_t stune_samples;
-volatile int32_t stune_current_sample;
-volatile float pid_tune_settle_remain;
+bool toggle_stune = false;
+bool toggle_heater = false;
+float pid_kp = 0.0f;
+float pid_ki = 0.0f;
+float pid_kd = 0.0f;
+uint8_t pid_out = 0;
+uint8_t stune_status = 0;
+float pid_duty_percent = 0.0f;
+bool reset_emergency_flag = false;
+
+float pid_tune_time = 0.0f;
+int32_t stune_samples;
+int32_t stune_current_sample;
+float pid_tune_settle_remain;
 
 // ============================================================================
 // Датчик температуры

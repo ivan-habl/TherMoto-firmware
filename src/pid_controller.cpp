@@ -178,7 +178,7 @@ void pid_loop() {
     float cur_ki = get_pid_ki_raw();
     float cur_kd = get_pid_kd_raw();
 
-    if (cur_kp != last_kp || cur_ki != last_ki || cur_kd != last_kd) {
+    if (fabsf(cur_kp - last_kp) > 0.0001f || fabsf(cur_ki - last_ki) > 0.0001f || fabsf(cur_kd - last_kd) > 0.0001f) {
         if (isfinite(cur_kp) && isfinite(cur_ki) && isfinite(cur_kd) && (cur_kp > 0 || cur_ki > 0 || cur_kd > 0)) {
             pid.SetTunings(cur_kp, cur_ki, cur_kd);
             last_kp = cur_kp;
