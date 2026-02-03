@@ -52,7 +52,7 @@ static inline float clamp_percent(float val) {
 static void stune_configure() {
     tuner.SetControllerAction(sTune::directIP);
     tuner.SetSerialMode(sTune::printALL);
-    tuner.SetTuningMethod(sTune::ZN_PID);
+    tuner.SetTuningMethod(sTune::CohenCoon_PID);
     tuner.Configure(
         STUNE_INPUT_SPAN,
         STUNE_OUTPUT_SPAN_DEF,
