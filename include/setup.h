@@ -66,7 +66,7 @@
 #define PID_SAMPLE_MS 200UL
 #define PID_DEFAULT_KP 12.0f
 #define PID_DEFAULT_KI 0.5f
-#define PID_DEFAULT_KD 0.0f
+#define PID_DEFAULT_KD 0.3f
 
 // Safety Limits
 #define MAX_SENSOR_ERROR_TIME_MS 5000UL

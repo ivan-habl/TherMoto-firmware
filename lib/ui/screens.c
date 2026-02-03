@@ -24,9 +24,9 @@ static void event_handler_cb_screen_main_screen_main(lv_event_t *e) {
     if (event == LV_EVENT_SCREEN_LOAD_START) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.target_temperature);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.key_enable_heater_screen_main);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.key_to_settings_page);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.target_temperature);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
     }
@@ -91,11 +91,11 @@ static void event_handler_cb_screen_setup_screen_setup(lv_event_t *e) {
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
-        lv_group_add_obj(groups.encoder_group_screen_setup, objects.switch_stune);
-        lv_group_add_obj(groups.encoder_group_screen_setup, objects.key_to_main_page);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_p);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_i);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_d);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.switch_stune);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.key_to_main_page);
     }
     
     if (event == LV_EVENT_SCREEN_LOADED) {
@@ -194,7 +194,7 @@ void create_screen_screen_main() {
             lv_obj_add_event_cb(obj, event_handler_cb_screen_main_key_to_settings_page, LV_EVENT_ALL, flowState);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
-            lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+            lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             {
@@ -264,7 +264,7 @@ void create_screen_screen_main() {
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_color(obj, lv_color_hex(0xff4ed11f), LV_PART_MAIN | LV_STATE_CHECKED);
             lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
-            lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+            lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             {
@@ -430,7 +430,7 @@ void create_screen_screen_main() {
                             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                             lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                             lv_obj_set_style_text_color(obj, lv_color_hex(0xff242e60), LV_PART_MAIN | LV_STATE_DEFAULT);
-                            lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+                            lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                             lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                             lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                             lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
@@ -631,7 +631,7 @@ void create_screen_screen_setup() {
             lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_key_to_main_page, LV_EVENT_ALL, flowState);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_24, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
-            lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+            lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
             {
@@ -695,7 +695,7 @@ void create_screen_screen_setup() {
                     lv_obj_set_style_margin_right(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_margin_left(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
-                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                 }
@@ -726,7 +726,7 @@ void create_screen_screen_setup() {
                     lv_obj_set_style_margin_right(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_margin_left(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
-                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                 }
@@ -757,7 +757,7 @@ void create_screen_screen_setup() {
                     lv_obj_set_style_margin_right(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_margin_left(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
-                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                 }
@@ -799,7 +799,7 @@ void create_screen_screen_setup() {
                     lv_obj_set_size(obj, 50, 25);
                     lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_switch_stune, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_outline_width(obj, 4, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
-                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xff6f53ab), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+                    lv_obj_set_style_outline_color(obj, lv_color_hex(0xfffffa00), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_opa(obj, 200, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_outline_pad(obj, 3, LV_PART_MAIN | LV_STATE_FOCUS_KEY);
                     lv_obj_set_style_margin_top(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -810,7 +810,7 @@ void create_screen_screen_setup() {
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.obj12 = obj;
-            lv_obj_set_pos(obj, 42, 185);
+            lv_obj_set_pos(obj, 30, 185);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);

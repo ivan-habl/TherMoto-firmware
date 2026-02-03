@@ -12,6 +12,14 @@ static uint32_t consecutive_errors = 0;
 static unsigned long last_error_log = 0;
 static unsigned long last_success_log = 0;
 
+// Filter settings
+// Window size 5 = ~1.25 seconds of history (at 250ms rate).
+// This provides better smoothing for noisy MAX6675 without causing too much lag for the heater.
+#define FILTER_WINDOW_SIZE 5
+static float temp_history[FILTER_WINDOW_SIZE] = {0};
+static uint8_t history_index = 0;
+static bool history_filled = false;
+
 // Temperature offset for calibration (°C)
 static float sensor_offset = 0.0f;
 static Preferences prefs;
@@ -44,6 +52,37 @@ float get_sensor_offset() {
     return sensor_offset;
 }
 
+// Helper for median filter
+static float get_median_temp() {
+    float sorted[FILTER_WINDOW_SIZE];
+    uint8_t count = history_filled ? FILTER_WINDOW_SIZE : history_index;
+
+    if (count == 0)
+        return 0.0f; // Should not happen if called after insertion
+
+    // Copy valid history to temp array
+    // Note: temp_history is circular, but for median we just need the values, order doesn't matter
+    if (history_filled) {
+        memcpy(sorted, temp_history, sizeof(temp_history));
+    } else {
+        memcpy(sorted, temp_history, count * sizeof(float));
+    }
+
+    // Bubble sort
+    for (uint8_t i = 0; i < count - 1; i++) {
+        for (uint8_t j = 0; j < count - i - 1; j++) {
+            if (sorted[j] > sorted[j + 1]) {
+                float temp = sorted[j];
+                sorted[j] = sorted[j + 1];
+                sorted[j + 1] = temp;
+            }
+        }
+    }
+
+    // Return middle element
+    return sorted[count / 2];
+}
+
 void setup_max6675() {
     // We can add a small delay to allow the sensor to stabilize.
     delay(500);
@@ -67,8 +106,16 @@ void loop_max6675() {
     uint8_t status = thermocouple.read();
 
     if (status == STATUS_OK) {
-        // Apply calibration offset
-        float temp = thermocouple.getCelsius() + sensor_offset;
+        float raw_temp = thermocouple.getCelsius();
+
+        // Add to history
+        temp_history[history_index] = raw_temp;
+        history_index = (history_index + 1) % FILTER_WINDOW_SIZE;
+        if (history_index == 0)
+            history_filled = true;
+
+        // Apply calibration offset to the MEDIAN filtered value
+        float temp = get_median_temp() + sensor_offset;
 
         // Reset error counter on successful read
         if (consecutive_errors > 0) {
@@ -81,7 +128,8 @@ void loop_max6675() {
         // Check buffer space to avoid blocking if Serial is not connected/read
         if (get_var_stune_status() != 1 && Serial.availableForWrite() > 128) {
             if (millis() - last_success_log > 1000) {
-                Serial.printf("MAX6675: Temperature %.2f°C\n", temp);
+                // Also show raw value for debugging if needed, but let's keep it clean
+                Serial.printf("MAX6675: Temp %.2f°C (Raw: %.2f)\n", temp, raw_temp);
                 last_success_log = millis();
             }
         }
