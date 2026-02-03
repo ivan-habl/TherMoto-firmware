@@ -9,6 +9,7 @@ extern "C" {
 
 extern lv_font_t *ui_font_roboto_variable_18;
 extern lv_font_t *ui_font_roboto_variable_12;
+extern lv_font_t *ui_font_roboto_mono_24;
 
 
 #ifdef __cplusplus

@@ -1,14 +1,16 @@
 #ifndef EEZ_LVGL_UI_VARS_H
 #define EEZ_LVGL_UI_VARS_H
 
-#include <stdbool.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 // enum declarations
+
+
 
 // Flow global variables
 
@@ -48,6 +50,7 @@ extern int32_t get_var_stune_current_sample();
 extern void set_var_stune_current_sample(int32_t value);
 extern float get_var_pid_tune_settle_remain();
 extern void set_var_pid_tune_settle_remain(float value);
+
 
 #ifdef __cplusplus
 }

@@ -131,11 +131,16 @@ static void stune_finish_apply(float Kp, float Ki, float Kd) {
     stune_debounce = 0;
     stune_active = false;
     set_var_toggle_stune(false);
+
+    // Stop heating after successful autotune
+    set_var_toggle_heater(false);
+
     set_var_stune_status(2);    // 2 = completed
     teleplot_set_enabled(true); // Re-enable Teleplot
     digitalWrite(PIN_SSR, LOW);
 
     Serial.printf("✅ Autotune complete: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", Kp, Ki, Kd);
+    Serial.println("ℹ️ Heating turned OFF after autotune");
 }
 
 void pid_setup() {
@@ -204,6 +209,7 @@ void pid_loop() {
         // Immediate shutdown
         digitalWrite(PIN_SSR, LOW);
         set_var_pid_out(0);
+        set_var_pid_duty_percent(0.0f);
         windowStart = millis();
 
         // Emergency stop if sensor error persists
@@ -230,6 +236,7 @@ void pid_loop() {
             emergency_stop = true;
             digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
+            set_var_pid_duty_percent(0.0f);
             Serial.printf("🚨 EMERGENCY STOP: Temperature %.1f°C exceeds limit %.1f°C\n",
                           input, ABSOLUTE_MAX_TEMP);
         }
@@ -239,6 +246,7 @@ void pid_loop() {
     if (emergency_stop) {
         digitalWrite(PIN_SSR, LOW);
         set_var_pid_out(0);
+        set_var_pid_duty_percent(0.0f);
         // Emergency stop can only be reset manually via pid_reset_emergency()
         return;
     }
@@ -274,6 +282,7 @@ void pid_loop() {
             pid.SetMode(QuickPID::Control::automatic);
             digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
+            set_var_pid_duty_percent(0.0f);
             windowStart = millis();
             return;
         }
@@ -286,6 +295,7 @@ void pid_loop() {
             pid.SetMode(QuickPID::Control::automatic);
             digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
+            set_var_pid_duty_percent(0.0f);
             windowStart = millis();
             return;
         }
@@ -298,6 +308,7 @@ void pid_loop() {
             pid.SetMode(QuickPID::Control::automatic);
             digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
+            set_var_pid_duty_percent(0.0f);
             windowStart = millis();
             return;
         }
@@ -306,6 +317,7 @@ void pid_loop() {
         if (!get_var_toggle_heater()) {
             digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
+            set_var_pid_duty_percent(0.0f);
             output = 0.0f;
             pid.Reset(); // Reset PID integral and derivative terms
             windowStart = millis();
@@ -315,6 +327,7 @@ void pid_loop() {
         if (setpoint <= 0.0f) {
             digitalWrite(PIN_SSR, LOW);
             set_var_pid_out(0);
+            set_var_pid_duty_percent(0.0f);
             output = 0.0f;
             pid.Reset(); // Reset PID integral and derivative terms
             windowStart = millis();

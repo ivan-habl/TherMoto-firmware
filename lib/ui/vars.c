@@ -90,11 +90,11 @@ void set_pid_kp_raw(float value) {
 }
 
 float get_var_pid_ki() {
-    return pid_ki * 100.0f;
+    return pid_ki * 1000.0f;
 }
 
 void set_var_pid_ki(float value) {
-    pid_ki = value / 100.0f;
+    pid_ki = value / 1000.0f;
 }
 
 float get_pid_ki_raw() {
