@@ -8,6 +8,11 @@
 #include <math.h>
 #include <sTune.h>
 
+// Thresholds for PID coefficient changes
+#define PID_KP_THRESHOLD 0.0001f
+#define PID_KI_THRESHOLD 0.0001f
+#define PID_KD_THRESHOLD 0.0001f
+
 // Prototypes for added UI vars (kept in vars.c)
 
 // Process variables
@@ -37,6 +42,12 @@ static uint32_t consecutive_sensor_errors = 0;
 static float last_kp = -1.0f;
 static float last_ki = -1.0f;
 static float last_kd = -1.0f;
+
+static inline float clamp_percent(float val) {
+    if (!isfinite(val))
+        return 0.0f;
+    return fminf(100.0f, fmaxf(0.0f, roundf(val * 100.0f) / 100.0f));
+}
 
 static void stune_configure() {
     tuner.SetControllerAction(sTune::directIP);
@@ -205,9 +216,9 @@ void pid_loop() {
     float cur_ki = get_pid_ki_raw();
     float cur_kd = get_pid_kd_raw();
 
-    bool kp_changed = fabsf(cur_kp - last_kp) > fabsf(last_kp) * 0.0001f || fabsf(cur_kp - last_kp) > 0.0001f;
-    bool ki_changed = fabsf(cur_ki - last_ki) > fabsf(last_ki) * 0.0001f || fabsf(cur_ki - last_ki) > 0.00001f;
-    bool kd_changed = fabsf(cur_kd - last_kd) > fabsf(last_kd) * 0.0001f || fabsf(cur_kd - last_kd) > 0.0001f;
+    bool kp_changed = fabsf(cur_kp - last_kp) > fabsf(last_kp) * PID_KP_THRESHOLD || fabsf(cur_kp - last_kp) > PID_KP_THRESHOLD;
+    bool ki_changed = fabsf(cur_ki - last_ki) > fabsf(last_ki) * PID_KI_THRESHOLD || fabsf(cur_ki - last_ki) > PID_KI_THRESHOLD;
+    bool kd_changed = fabsf(cur_kd - last_kd) > fabsf(last_kd) * PID_KD_THRESHOLD || fabsf(cur_kd - last_kd) > PID_KD_THRESHOLD;
 
     if (kp_changed || ki_changed || kd_changed) {
         if (isfinite(cur_kp) && isfinite(cur_ki) && isfinite(cur_kd) && (cur_kp > 0 || cur_ki > 0 || cur_kd > 0)) {
@@ -369,14 +380,7 @@ void pid_loop() {
         // Update UI during autotune (no telemetry to reduce noise)
         // Show calculated percent as output/STUNE_OUTPUT_SPAN_DEF*100 with rounding to 2 decimals
         float duty_percent = (output / (float)STUNE_OUTPUT_SPAN_DEF) * 100.0f;
-        if (!isfinite(duty_percent))
-            duty_percent = 0.0f;
-        float duty_percent_rounded = roundf(duty_percent * 100.0f) / 100.0f;
-        if (duty_percent_rounded < 0.0f)
-            duty_percent_rounded = 0.0f;
-        else if (duty_percent_rounded > 100.0f)
-            duty_percent_rounded = 100.0f;
-        set_var_pid_duty_percent(duty_percent_rounded);
+        set_var_pid_duty_percent(clamp_percent(duty_percent));
         set_var_pid_out(digitalRead(PIN_SSR) ? 255 : 0);
 
         return;
@@ -412,14 +416,6 @@ void pid_loop() {
 
     // Update UI variable for SSR duty cycle display (%)
     float duty_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
-    if (!isfinite(duty_percent))
-        duty_percent = 0.0f;
-    // Round to 2 decimal places and clamp to [0, 100] to keep UI width stable
-    float duty_percent_rounded = roundf(duty_percent * 100.0f) / 100.0f;
-    if (duty_percent_rounded < 0.0f)
-        duty_percent_rounded = 0.0f;
-    else if (duty_percent_rounded > 100.0f)
-        duty_percent_rounded = 100.0f;
-    set_var_pid_duty_percent(duty_percent_rounded);
-    set_var_pid_out(digitalRead(PIN_SSR) ? 255 : 0);
+    set_var_pid_duty_percent(clamp_percent(duty_percent));
+    set_var_pid_out(on ? 255 : 0);
 }
