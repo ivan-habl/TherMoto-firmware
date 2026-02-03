@@ -4,7 +4,6 @@
 #include "teleplot.h"
 #include "vars.h"
 #include <Arduino.h>
-#include <Preferences.h>
 #include <QuickPID.h>
 #include <math.h>
 #include <sTune.h>
@@ -34,51 +33,10 @@ static unsigned long last_valid_temp_time = 0;
 static bool emergency_stop = false;
 static uint32_t consecutive_sensor_errors = 0;
 
-// Preferences storage for PID coefficients
-static Preferences prefs;
-
-// Function to save PID coefficients to NVS
-static void save_pid_coefficients() {
-    prefs.begin("pid", false);
-    prefs.putFloat("kp", get_pid_kp_raw());
-    prefs.putFloat("ki", get_pid_ki_raw());
-    prefs.putFloat("kd", get_pid_kd_raw());
-    prefs.end();
-    Serial.println("✓ PID coefficients saved to NVS");
-}
-
-// Function to load PID coefficients from NVS
-static void load_pid_coefficients() {
-    prefs.begin("pid", true); // read-only
-    float kp = prefs.getFloat("kp", 0.0f);
-    float ki = prefs.getFloat("ki", 0.0f);
-    float kd = prefs.getFloat("kd", 0.0f);
-    prefs.end();
-
-    // Validate loaded values - must be finite and at least one > 0
-    bool valid = isfinite(kp) && isfinite(ki) && isfinite(kd) && (kp > 0.0f || ki > 0.0f || kd > 0.0f);
-
-    if (valid) {
-        set_pid_kp_raw(kp);
-        set_pid_ki_raw(ki);
-        set_pid_kd_raw(kd);
-        Serial.printf("✓ PID coefficients loaded from NVS: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", kp, ki, kd);
-    } else {
-        if (!isfinite(kp) || !isfinite(ki) || !isfinite(kd)) {
-            Serial.println("⚠️ Invalid PID coefficients in NVS (nan/inf detected), clearing and using defaults");
-            // Clear corrupted values
-            prefs.begin("pid", false);
-            prefs.clear();
-            prefs.end();
-        } else {
-            Serial.println("ℹ️ No saved PID coefficients in NVS, using defaults");
-        }
-        // Set defaults
-        set_pid_kp_raw(PID_DEFAULT_KP);
-        set_pid_ki_raw(PID_DEFAULT_KI);
-        set_pid_kd_raw(PID_DEFAULT_KD);
-    }
-}
+// PID Tunings tracking for on-the-fly updates
+static float last_kp = -1.0f;
+static float last_ki = -1.0f;
+static float last_kd = -1.0f;
 
 static void stune_configure() {
     tuner.SetControllerAction(sTune::directIP);
@@ -120,10 +78,16 @@ static void stune_finish_apply(float Kp, float Ki, float Kd) {
     set_pid_ki_raw(Ki);
     set_pid_kd_raw(Kd);
 
-    // Save to NVS for persistence across reboots
-    save_pid_coefficients();
+    // Note: Changes to PID coefficients are automatically detected and saved by storage_manager
+    // after a short delay (SAVE_DELAY_MS).
 
     pid.SetTunings(Kp, Ki, Kd);
+
+    // Update tracking variables to avoid redundant update in loop
+    last_kp = Kp;
+    last_ki = Ki;
+    last_kd = Kd;
+
     pid.SetOutputLimits(0.0f, (float)PID_WINDOW_MS);
     pid.SetSampleTimeUs((uint32_t)PID_SAMPLE_MS * 1000UL);
     pid.SetMode(QuickPID::Control::automatic);
@@ -150,8 +114,7 @@ void pid_setup() {
     setpoint = (float)get_var_setpoint_temperature();
     set_var_stune_status(0); // 0 = idle/off
 
-    // Load PID coefficients from NVS
-    load_pid_coefficients();
+    // PID coefficients are already loaded by storage_manager (in main.cpp)
 
     // Use stored tunings if present and valid, else defaults
     float KpS = get_pid_kp_raw();
@@ -161,9 +124,19 @@ void pid_setup() {
     // Validate tunings before use
     if (isfinite(KpS) && isfinite(KiS) && isfinite(KdS) && (KpS > 0.0f || KiS > 0.0f || KdS > 0.0f)) {
         pid.SetTunings(KpS, KiS, KdS);
+        last_kp = KpS;
+        last_ki = KiS;
+        last_kd = KdS;
         Serial.printf("PID: Using stored tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", KpS, KiS, KdS);
     } else {
         pid.SetTunings(PID_DEFAULT_KP, PID_DEFAULT_KI, PID_DEFAULT_KD);
+        last_kp = PID_DEFAULT_KP;
+        last_ki = PID_DEFAULT_KI;
+        last_kd = PID_DEFAULT_KD;
+        // Also update the UI variables to reflect defaults
+        set_pid_kp_raw(PID_DEFAULT_KP);
+        set_pid_ki_raw(PID_DEFAULT_KI);
+        set_pid_kd_raw(PID_DEFAULT_KD);
         Serial.printf("PID: Using default tunings - Kp=%.2f, Ki=%.4f, Kd=%.2f\n", PID_DEFAULT_KP, PID_DEFAULT_KI, PID_DEFAULT_KD);
     }
     pid.SetOutputLimits(0.0f, (float)PID_WINDOW_MS);
@@ -200,6 +173,21 @@ void pid_reset_emergency() {
 }
 
 void pid_loop() {
+    // Check for tuning changes
+    float cur_kp = get_pid_kp_raw();
+    float cur_ki = get_pid_ki_raw();
+    float cur_kd = get_pid_kd_raw();
+
+    if (cur_kp != last_kp || cur_ki != last_ki || cur_kd != last_kd) {
+        if (isfinite(cur_kp) && isfinite(cur_ki) && isfinite(cur_kd) && (cur_kp > 0 || cur_ki > 0 || cur_kd > 0)) {
+            pid.SetTunings(cur_kp, cur_ki, cur_kd);
+            last_kp = cur_kp;
+            last_ki = cur_ki;
+            last_kd = cur_kd;
+            Serial.printf("PID Tunings updated on-the-fly: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", cur_kp, cur_ki, cur_kd);
+        }
+    }
+
     float pv = get_var_temperature_ma6675();
 
     // Check sensor validity
