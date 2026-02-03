@@ -108,6 +108,12 @@ void storage_load() {
 }
 
 void storage_tick() {
+    // Вызывать только раз в 100ms
+    static unsigned long last_check = 0;
+    if (millis() - last_check < 100)
+        return;
+    last_check = millis();
+
     int32_t current_setpoint = get_var_setpoint_temperature();
     float current_kp = get_var_pid_kp();
     float current_ki = get_var_pid_ki();

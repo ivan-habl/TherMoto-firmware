@@ -442,13 +442,13 @@ void create_screen_screen_main() {
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
             objects.obj3 = obj;
-            lv_obj_set_pos(obj, 0, 0);
+            lv_obj_set_pos(obj, 3, 0);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_radius(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_right(obj, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_obj_set_style_pad_left(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_right(obj, 9, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_pad_left(obj, 9, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_color(obj, lv_color_hex(0xffffffff), LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_bg_opa(obj, 125, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_pad_bottom(obj, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -510,7 +510,7 @@ void create_screen_screen_main() {
                 }
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    lv_obj_set_pos(obj, 192, 2);
+                    lv_obj_set_pos(obj, 197, 2);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     lv_obj_set_style_text_font(obj, ui_font_roboto_variable_12, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_label_set_text(obj, "Реле");
@@ -518,7 +518,7 @@ void create_screen_screen_main() {
                 {
                     lv_obj_t *obj = lv_led_create(parent_obj);
                     objects.obj5 = obj;
-                    lv_obj_set_pos(obj, 228, 5);
+                    lv_obj_set_pos(obj, 206, 26);
                     lv_obj_set_size(obj, 10, 10);
                     lv_led_set_color(obj, lv_color_hex(0xffff0028));
                 }

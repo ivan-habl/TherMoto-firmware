@@ -165,19 +165,27 @@ static inline bool sensor_valid(float t) {
 }
 
 void pid_reset_emergency() {
+    // Требовать 5 последовательных чтений безопасной температуры
+    static uint8_t safe_readings = 0;
     float current_temp = get_var_temperature_ma6675();
 
-    // Only allow reset if temperature is safe (below limit with hysteresis)
-    if (emergency_stop && current_temp < (ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS)) {
-        emergency_stop = false;
-        consecutive_sensor_errors = 0;
-        last_valid_temp_time = millis();
-        Serial.printf("✓ Emergency stop reset (temp: %.1f°C < safe threshold: %.1f°C)\n",
-                      current_temp, ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS);
-    } else if (emergency_stop) {
-        Serial.printf("⚠️ Cannot reset emergency: temperature %.1f°C still too high (must be < %.1f°C)\n",
-                      current_temp, ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS);
+    if (emergency_stop) {
+        if (current_temp < (ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS)) {
+            safe_readings++;
+            if (safe_readings >= 5) {
+                emergency_stop = false;
+                consecutive_sensor_errors = 0;
+                last_valid_temp_time = millis();
+                safe_readings = 0;
+                Serial.printf("✓ Emergency stop reset after 5 safe readings (temp: %.1f°C)\n", current_temp);
+            }
+        } else {
+            safe_readings = 0;
+            Serial.printf("⚠️ Cannot reset emergency: temperature %.1f°C still too high (must be < %.1f°C)\n",
+                          current_temp, ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS);
+        }
     } else {
+        safe_readings = 0;
         // Not in emergency, just reset counters
         consecutive_sensor_errors = 0;
         last_valid_temp_time = millis();
@@ -191,7 +199,11 @@ void pid_loop() {
     float cur_ki = get_pid_ki_raw();
     float cur_kd = get_pid_kd_raw();
 
-    if (fabsf(cur_kp - last_kp) > 0.0001f || fabsf(cur_ki - last_ki) > 0.0001f || fabsf(cur_kd - last_kd) > 0.0001f) {
+    bool kp_changed = fabsf(cur_kp - last_kp) > fabsf(last_kp) * 0.0001f || fabsf(cur_kp - last_kp) > 0.0001f;
+    bool ki_changed = fabsf(cur_ki - last_ki) > fabsf(last_ki) * 0.0001f || fabsf(cur_ki - last_ki) > 0.00001f;
+    bool kd_changed = fabsf(cur_kd - last_kd) > fabsf(last_kd) * 0.0001f || fabsf(cur_kd - last_kd) > 0.0001f;
+
+    if (kp_changed || ki_changed || kd_changed) {
         if (isfinite(cur_kp) && isfinite(cur_ki) && isfinite(cur_kd) && (cur_kp > 0 || cur_ki > 0 || cur_kd > 0)) {
             pid.SetTunings(cur_kp, cur_ki, cur_kd);
             last_kp = cur_kp;

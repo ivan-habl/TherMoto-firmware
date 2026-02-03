@@ -30,7 +30,10 @@ static void load_sensor_offset() {
 // Save sensor offset to NVS
 void save_sensor_offset(float offset) {
     sensor_offset = offset;
-    prefs.begin("sensor", false);
+    if (!prefs.begin("sensor", false)) {
+        Serial.println("⚠️ Failed to open Preferences for sensor offset save");
+        return;
+    }
     prefs.putFloat("offset", offset);
     prefs.end();
     Serial.printf("✓ MAX6675 calibration offset saved: %.2f°C\n", offset);
