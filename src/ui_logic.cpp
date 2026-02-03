@@ -22,17 +22,17 @@ void ui_logic_init(void) {
     if (objects.k_p) {
         lv_spinbox_set_digit_count(objects.k_p, 5);
         lv_spinbox_set_dec_point_pos(objects.k_p, 2);
-        lv_spinbox_set_range(objects.k_p, 0, 10000);
+        lv_spinbox_set_range(objects.k_p, 0, 99999);
     }
     if (objects.k_i) {
         lv_spinbox_set_digit_count(objects.k_i, 5);
         lv_spinbox_set_dec_point_pos(objects.k_i, 2);
-        lv_spinbox_set_range(objects.k_i, 0, 10000);
+        lv_spinbox_set_range(objects.k_i, 0, 99999);
     }
     if (objects.k_d) {
         lv_spinbox_set_digit_count(objects.k_d, 5);
         lv_spinbox_set_dec_point_pos(objects.k_d, 2);
-        lv_spinbox_set_range(objects.k_d, 0, 10000);
+        lv_spinbox_set_range(objects.k_d, 0, 99999);
     }
 
     Serial.println("DEBUG: Spinboxes fixed");

@@ -684,7 +684,7 @@ void create_screen_screen_setup() {
                     lv_obj_set_pos(obj, 38, 39);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     lv_spinbox_set_digit_format(obj, 5, 2);
-                    lv_spinbox_set_range(obj, 0, 10000);
+                    lv_spinbox_set_range(obj, 0, 99999);
                     lv_spinbox_set_rollover(obj, false);
                     lv_spinbox_set_step(obj, 1);
                     lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_k_p, LV_EVENT_ALL, flowState);
@@ -715,7 +715,7 @@ void create_screen_screen_setup() {
                     lv_obj_set_pos(obj, 38, 80);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     lv_spinbox_set_digit_format(obj, 5, 2);
-                    lv_spinbox_set_range(obj, 0, 10000);
+                    lv_spinbox_set_range(obj, 0, 99999);
                     lv_spinbox_set_rollover(obj, false);
                     lv_spinbox_set_step(obj, 1);
                     lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_k_i, LV_EVENT_ALL, flowState);
@@ -746,7 +746,7 @@ void create_screen_screen_setup() {
                     lv_obj_set_pos(obj, 38, 121);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     lv_spinbox_set_digit_format(obj, 5, 2);
-                    lv_spinbox_set_range(obj, 0, 10000);
+                    lv_spinbox_set_range(obj, 0, 99999);
                     lv_spinbox_set_rollover(obj, false);
                     lv_spinbox_set_step(obj, 1);
                     lv_obj_add_event_cb(obj, event_handler_cb_screen_setup_k_d, LV_EVENT_ALL, flowState);
@@ -810,7 +810,7 @@ void create_screen_screen_setup() {
         {
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.obj12 = obj;
-            lv_obj_set_pos(obj, 43, 186);
+            lv_obj_set_pos(obj, 42, 185);
             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
             lv_obj_set_style_text_font(obj, ui_font_roboto_variable_18, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
