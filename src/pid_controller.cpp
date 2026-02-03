@@ -107,6 +107,19 @@ static void stune_finish_apply(float Kp, float Ki, float Kd) {
     Serial.println("ℹ️ Heating turned OFF after autotune");
 }
 
+static void stune_abort(const char *reason) {
+    Serial.printf("⚠️ Остановка автотюна: %s\n", reason);
+    stune_active = false;
+    set_var_toggle_stune(false);
+    set_var_stune_status(0);    // 0 = idle
+    teleplot_set_enabled(true); // Re-enable Teleplot
+    pid.SetMode(QuickPID::Control::automatic);
+    digitalWrite(PIN_SSR, LOW);
+    set_var_pid_out(0);
+    set_var_pid_duty_percent(0.0f);
+    windowStart = millis();
+}
+
 void pid_setup() {
     pinMode(PIN_SSR, OUTPUT);
     digitalWrite(PIN_SSR, LOW);
@@ -260,44 +273,19 @@ void pid_loop() {
 
     // Если автотюн активен, проверяем условия для остановки
     if (stune_active) {
+        const char *abort_reason = nullptr;
+
         // Проверка: пользователь вручную выключил переключатель автотюна
         if (!want_autotune) {
-            Serial.println("⚠️ Остановка автотюна: переключатель выключен пользователем");
-            stune_active = false;
-            set_var_toggle_stune(false);
-            set_var_stune_status(0);    // 0 = idle
-            teleplot_set_enabled(true); // Re-enable Teleplot
-            pid.SetMode(QuickPID::Control::automatic);
-            digitalWrite(PIN_SSR, LOW);
-            set_var_pid_out(0);
-            set_var_pid_duty_percent(0.0f);
-            windowStart = millis();
-            return;
+            abort_reason = "переключатель выключен пользователем";
+        } else if (!get_var_toggle_heater()) {
+            abort_reason = "нагреватель выключен";
+        } else if (setpoint <= 0.0f) {
+            abort_reason = "уставка температуры <= 0";
         }
-        if (!get_var_toggle_heater()) {
-            Serial.println("⚠️ Остановка автотюна: нагреватель выключен");
-            stune_active = false;
-            set_var_toggle_stune(false);
-            set_var_stune_status(0);    // 0 = idle
-            teleplot_set_enabled(true); // Re-enable Teleplot
-            pid.SetMode(QuickPID::Control::automatic);
-            digitalWrite(PIN_SSR, LOW);
-            set_var_pid_out(0);
-            set_var_pid_duty_percent(0.0f);
-            windowStart = millis();
-            return;
-        }
-        if (setpoint <= 0.0f) {
-            Serial.println("⚠️ Остановка автотюна: уставка температуры <= 0");
-            stune_active = false;
-            set_var_toggle_stune(false);
-            set_var_stune_status(0);    // 0 = idle
-            teleplot_set_enabled(true); // Re-enable Teleplot
-            pid.SetMode(QuickPID::Control::automatic);
-            digitalWrite(PIN_SSR, LOW);
-            set_var_pid_out(0);
-            set_var_pid_duty_percent(0.0f);
-            windowStart = millis();
+
+        if (abort_reason) {
+            stune_abort(abort_reason);
             return;
         }
     } else {
