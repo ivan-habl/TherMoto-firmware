@@ -11,6 +11,32 @@ static lv_chart_series_t *ser_process = NULL;
 static uint32_t last_chart_update = 0;
 
 void ui_logic_init(void) {
+    Serial.println("DEBUG: ui_logic_init started - fixing Spinboxes");
+
+    // Override Spinbox settings to fix EEZ Studio generation issues
+    if (objects.target_temperature) {
+        lv_spinbox_set_digit_count(objects.target_temperature, 3);
+        lv_spinbox_set_dec_point_pos(objects.target_temperature, 0);
+        lv_spinbox_set_range(objects.target_temperature, 0, 350);
+    }
+    if (objects.k_p) {
+        lv_spinbox_set_digit_count(objects.k_p, 5);
+        lv_spinbox_set_dec_point_pos(objects.k_p, 2);
+        lv_spinbox_set_range(objects.k_p, 0, 10000);
+    }
+    if (objects.k_i) {
+        lv_spinbox_set_digit_count(objects.k_i, 5);
+        lv_spinbox_set_dec_point_pos(objects.k_i, 2);
+        lv_spinbox_set_range(objects.k_i, 0, 10000);
+    }
+    if (objects.k_d) {
+        lv_spinbox_set_digit_count(objects.k_d, 5);
+        lv_spinbox_set_dec_point_pos(objects.k_d, 2);
+        lv_spinbox_set_range(objects.k_d, 0, 10000);
+    }
+
+    Serial.println("DEBUG: Spinboxes fixed");
+
     if (objects.chart_temperature_main == NULL) {
         Serial.println("UI Logic: Error - chart_temperature_main is NULL");
         return;

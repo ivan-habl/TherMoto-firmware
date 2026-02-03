@@ -1,4 +1,5 @@
 #include "pid_controller.h"
+#include "raw_vars_access.h"
 #include "setup.h"
 #include "teleplot.h"
 #include "vars.h"
@@ -22,6 +23,8 @@ static sTune tuner(&input, &output, sTune::ZN_PID, sTune::directIP, sTune::print
 // Autotune state
 static bool stune_active = false;
 static uint8_t stune_debounce = 1;
+static unsigned long stune_start_time_ms = 0;
+static int32_t stune_cur_samp = 0;
 
 // Time window for SSR
 static unsigned long windowStart = 0;
@@ -37,9 +40,9 @@ static Preferences prefs;
 // Function to save PID coefficients to NVS
 static void save_pid_coefficients() {
     prefs.begin("pid", false);
-    prefs.putFloat("kp", get_var_pid_kp());
-    prefs.putFloat("ki", get_var_pid_ki());
-    prefs.putFloat("kd", get_var_pid_kd());
+    prefs.putFloat("kp", get_pid_kp_raw());
+    prefs.putFloat("ki", get_pid_ki_raw());
+    prefs.putFloat("kd", get_pid_kd_raw());
     prefs.end();
     Serial.println("✓ PID coefficients saved to NVS");
 }
@@ -56,9 +59,9 @@ static void load_pid_coefficients() {
     bool valid = isfinite(kp) && isfinite(ki) && isfinite(kd) && (kp > 0.0f || ki > 0.0f || kd > 0.0f);
 
     if (valid) {
-        set_var_pid_kp(kp);
-        set_var_pid_ki(ki);
-        set_var_pid_kd(kd);
+        set_pid_kp_raw(kp);
+        set_pid_ki_raw(ki);
+        set_pid_kd_raw(kd);
         Serial.printf("✓ PID coefficients loaded from NVS: Kp=%.2f, Ki=%.4f, Kd=%.2f\n", kp, ki, kd);
     } else {
         if (!isfinite(kp) || !isfinite(ki) || !isfinite(kd)) {
@@ -71,9 +74,9 @@ static void load_pid_coefficients() {
             Serial.println("ℹ️ No saved PID coefficients in NVS, using defaults");
         }
         // Set defaults
-        set_var_pid_kp(PID_DEFAULT_KP);
-        set_var_pid_ki(PID_DEFAULT_KI);
-        set_var_pid_kd(PID_DEFAULT_KD);
+        set_pid_kp_raw(PID_DEFAULT_KP);
+        set_pid_ki_raw(PID_DEFAULT_KI);
+        set_pid_kd_raw(PID_DEFAULT_KD);
     }
 }
 
@@ -94,6 +97,15 @@ static void stune_configure() {
 
 static void stune_begin() {
     stune_active = true;
+    stune_start_time_ms = millis();
+    stune_cur_samp = 0;
+
+    // Initialize UI variables
+    set_var_pid_tune_time(0.0f);
+    set_var_stune_samples((int32_t)STUNE_SAMPLES);
+    set_var_stune_current_sample(0);
+    set_var_pid_tune_settle_remain((float)STUNE_SETTLE_TIME_SEC);
+
     teleplot_set_enabled(false); // Disable Teleplot during autotune
     stune_debounce = 1;
     pid.SetMode(QuickPID::Control::manual);
@@ -104,9 +116,9 @@ static void stune_begin() {
 }
 
 static void stune_finish_apply(float Kp, float Ki, float Kd) {
-    set_var_pid_kp(Kp);
-    set_var_pid_ki(Ki);
-    set_var_pid_kd(Kd);
+    set_pid_kp_raw(Kp);
+    set_pid_ki_raw(Ki);
+    set_pid_kd_raw(Kd);
 
     // Save to NVS for persistence across reboots
     save_pid_coefficients();
@@ -137,9 +149,9 @@ void pid_setup() {
     load_pid_coefficients();
 
     // Use stored tunings if present and valid, else defaults
-    float KpS = get_var_pid_kp();
-    float KiS = get_var_pid_ki();
-    float KdS = get_var_pid_kd();
+    float KpS = get_pid_kp_raw();
+    float KiS = get_pid_ki_raw();
+    float KdS = get_pid_kd_raw();
 
     // Validate tunings before use
     if (isfinite(KpS) && isfinite(KiS) && isfinite(KdS) && (KpS > 0.0f || KiS > 0.0f || KdS > 0.0f)) {
@@ -313,9 +325,24 @@ void pid_loop() {
     if (stune_active) {
         // sTune manages SSR via soft PWM on PIN_SSR
         (void)tuner.softPwm(PIN_SSR, input, output, setpoint, STUNE_OUTPUT_SPAN_DEF, stune_debounce);
+
+        float time_since_start = (millis() - stune_start_time_ms) / 1000.0f;
+        set_var_pid_tune_time(time_since_start);
+
+        if (output == 0) {
+            float remain = (float)STUNE_SETTLE_TIME_SEC - time_since_start;
+            if (remain < 0)
+                remain = 0;
+            set_var_pid_tune_settle_remain(remain);
+        } else {
+            set_var_pid_tune_settle_remain(0.0f);
+        }
+
         switch (tuner.Run()) {
         case tuner.sample:
             input = pv;
+            stune_cur_samp++;
+            set_var_stune_current_sample(stune_cur_samp);
             break;
         case tuner.tunings: {
             float Kp, Ki, Kd;

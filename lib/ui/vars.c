@@ -12,6 +12,11 @@ volatile uint8_t stune_status = 0;
 volatile float pid_duty_percent = 0.0f;
 volatile bool reset_emergency_flag = false;
 
+volatile float pid_tune_time = 0.0f;
+volatile int32_t stune_samples;
+volatile int32_t stune_current_sample;
+volatile float pid_tune_settle_remain;
+
 // ============================================================================
 // Датчик температуры
 // ============================================================================
@@ -69,26 +74,50 @@ void set_var_toggle_heater(bool value) {
 // Инициализировано 0.0f, что означает "не задано" (в коде используются значения по умолчанию).
 
 float get_var_pid_kp() {
-    return pid_kp;
+    return pid_kp * 1000.0f;
 }
 
 void set_var_pid_kp(float value) {
+    pid_kp = value / 1000.0f;
+}
+
+float get_pid_kp_raw() {
+    return pid_kp;
+}
+
+void set_pid_kp_raw(float value) {
     pid_kp = value;
 }
 
 float get_var_pid_ki() {
-    return pid_ki;
+    return pid_ki * 100.0f;
 }
 
 void set_var_pid_ki(float value) {
+    pid_ki = value / 100.0f;
+}
+
+float get_pid_ki_raw() {
+    return pid_ki;
+}
+
+void set_pid_ki_raw(float value) {
     pid_ki = value;
 }
 
 float get_var_pid_kd() {
-    return pid_kd;
+    return pid_kd * 1000.0f;
 }
 
 void set_var_pid_kd(float value) {
+    pid_kd = value / 1000.0f;
+}
+
+float get_pid_kd_raw() {
+    return pid_kd;
+}
+
+void set_pid_kd_raw(float value) {
     pid_kd = value;
 }
 
@@ -146,4 +175,44 @@ bool get_var_pid_reset_emergency() {
 
 void set_var_pid_reset_emergency(bool value) {
     reset_emergency_flag = value;
+}
+
+// Время настройки PID
+
+float get_var_pid_tune_time() {
+    return pid_tune_time;
+}
+
+void set_var_pid_tune_time(float value) {
+    pid_tune_time = value;
+}
+
+// Количество сэмплов для автонастройки
+
+int32_t get_var_stune_samples() {
+    return stune_samples;
+}
+
+void set_var_stune_samples(int32_t value) {
+    stune_samples = value;
+}
+
+// Текущий сэмпл для автонастройки
+
+int32_t get_var_stune_current_sample() {
+    return stune_current_sample;
+}
+
+void set_var_stune_current_sample(int32_t value) {
+    stune_current_sample = value;
+}
+
+// Оставшееся время стабилизации для автонастройки
+
+float get_var_pid_tune_settle_remain() {
+    return pid_tune_settle_remain;
+}
+
+void set_var_pid_tune_settle_remain(float value) {
+    pid_tune_settle_remain = value;
 }
