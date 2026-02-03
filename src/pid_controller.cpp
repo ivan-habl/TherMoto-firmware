@@ -234,11 +234,14 @@ void pid_loop() {
     // Handle sTune autotune if requested (проверяем ПЕРЕД другими условиями!)
     bool want_autotune = get_var_toggle_stune();
     if (want_autotune && !stune_active) {
-        // Проверяем минимальные условия для запуска автотюна
+        // Автоматически включаем нагреватель, если он выключен, для запуска "на холодную"
         if (!get_var_toggle_heater()) {
-            Serial.println("⚠️ Невозможно запустить автотюн: нагреватель выключен");
-            set_var_toggle_stune(false);
-        } else if (setpoint <= 0.0f) {
+            Serial.println("ℹ️ Автотюн: Автоматическое включение нагревателя");
+            set_var_toggle_heater(true);
+        }
+
+        // Проверяем остальные условия
+        if (setpoint <= 0.0f) {
             Serial.println("⚠️ Невозможно запустить автотюн: уставка температуры <= 0");
             set_var_toggle_stune(false);
         } else {

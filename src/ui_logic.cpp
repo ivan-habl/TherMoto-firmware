@@ -70,16 +70,6 @@ void ui_update_charts(float setpoint, float current) {
     }
     last_chart_update = now;
 
-    // // 1. Защита от "мусора" в уставке (например, если из памяти загрузилось огромное число)
-    // if (setpoint > 500.0f || setpoint < 0.0f) {
-    //     setpoint = 0.0f;
-    // }
-
-    // // 2. Защита от ошибок датчика (первые показания могут быть неверными)
-    // if (current > 500.0f || current < -50.0f) {
-    //     current = 0.0f;
-    // }
-
     // Добавление новых значений (сдвиг графика)
     lv_chart_set_next_value(objects.chart_temperature_main, ser_setpoint, (int32_t)setpoint);
     lv_chart_set_next_value(objects.chart_temperature_main, ser_process, (int32_t)current);
