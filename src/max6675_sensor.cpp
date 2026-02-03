@@ -13,15 +13,48 @@ static unsigned long last_error_log = 0;
 static unsigned long last_success_log = 0;
 
 // Filter and Timing settings
-#define MAX6675_READ_INTERVAL 350
+#define MAX6675_READ_INTERVAL 250
 
-// Window size 5 = ~1.75 seconds of history (at MAX6675_READ_INTERVAL 350 rate).
-// This provides better smoothing for noisy MAX6675.
-#define FILTER_WINDOW_SIZE 5
+/*
+ * Simple Kalman Filter Implementation
+ * Ideal for smoothing 1D noisy data like temperature from MAX6675
+ */
+class SimpleKalmanFilter {
+  private:
+    float _err_measure;
+    float _err_estimate;
+    float _q;
+    float _current_estimate;
+    float _last_estimate;
+    float _kalman_gain;
 
-static float temp_history[FILTER_WINDOW_SIZE] = {0};
-static uint8_t history_index = 0;
-static bool history_filled = false;
+  public:
+    SimpleKalmanFilter(float mea_e, float est_e, float q) {
+        _err_measure = mea_e;
+        _err_estimate = est_e;
+        _q = q;
+        _current_estimate = 0;
+        _last_estimate = 0;
+    }
+
+    float updateEstimate(float mea) {
+        _kalman_gain = _err_estimate / (_err_estimate + _err_measure);
+        _current_estimate = _last_estimate + _kalman_gain * (mea - _last_estimate);
+        _err_estimate = (1.0f - _kalman_gain) * _err_estimate + fabs(_last_estimate - _current_estimate) * _q;
+        _last_estimate = _current_estimate;
+        return _current_estimate;
+    }
+
+    void setEstimate(float est) {
+        _current_estimate = est;
+        _last_estimate = est;
+    }
+};
+
+// mea_e: Measurement Uncertainty (Sensor Noise) - MAX6675 resolution is 0.25, noise maybe slightly higher
+// est_e: Estimation Uncertainty (Initial)
+// q: Process Noise (System Dynamics) - Lower = smoother but slower reaction
+static SimpleKalmanFilter kf(0.5f, 0.5f, 0.05f);
 
 // Temperature offset for calibration (°C)
 static float sensor_offset = 0.0f;
@@ -55,37 +88,6 @@ float get_sensor_offset() {
     return sensor_offset;
 }
 
-// Helper for median filter
-static float get_median_temp() {
-    float sorted[FILTER_WINDOW_SIZE];
-    uint8_t count = history_filled ? FILTER_WINDOW_SIZE : history_index;
-
-    if (count == 0)
-        return 0.0f; // Should not happen if called after insertion
-
-    // Copy valid history to temp array
-    // Note: temp_history is circular, but for median we just need the values, order doesn't matter
-    if (history_filled) {
-        memcpy(sorted, temp_history, sizeof(temp_history));
-    } else {
-        memcpy(sorted, temp_history, count * sizeof(float));
-    }
-
-    // Bubble sort
-    for (uint8_t i = 0; i < count - 1; i++) {
-        for (uint8_t j = 0; j < count - i - 1; j++) {
-            if (sorted[j] > sorted[j + 1]) {
-                float temp = sorted[j];
-                sorted[j] = sorted[j + 1];
-                sorted[j + 1] = temp;
-            }
-        }
-    }
-
-    // Return middle element
-    return sorted[count / 2];
-}
-
 void setup_max6675() {
     // We can add a small delay to allow the sensor to stabilize.
     delay(500);
@@ -94,11 +96,11 @@ void setup_max6675() {
     // Load calibration offset from NVS
     load_sensor_offset();
 
-    Serial.println("MAX6675 sensor initialized");
+    Serial.println("MAX6675 sensor initialized (Kalman Filter enabled)");
 }
 
 void loop_max6675() {
-    // Limit reading frequency to allow sensor conversion (MAX6675 needs ~220ms, user requested 500ms)
+    // Limit reading frequency to allow sensor conversion (MAX6675 needs ~220ms)
     static unsigned long last_read_time = 0;
     if (millis() - last_read_time < MAX6675_READ_INTERVAL) {
         return;
@@ -111,14 +113,19 @@ void loop_max6675() {
     if (status == STATUS_OK) {
         float raw_temp = thermocouple.getCelsius();
 
-        // Add to history
-        temp_history[history_index] = raw_temp;
-        history_index = (history_index + 1) % FILTER_WINDOW_SIZE;
-        if (history_index == 0)
-            history_filled = true;
+        // Kalman Filter Logic
+        // Initialize filter on first valid reading to avoid starting from 0
+        static bool first_reading = true;
+        if (first_reading) {
+            kf.setEstimate(raw_temp);
+            first_reading = false;
+        }
 
-        // Apply calibration offset to the MEDIAN filtered value
-        float temp = get_median_temp() + sensor_offset;
+        // Apply Kalman Filter
+        float filtered_temp = kf.updateEstimate(raw_temp);
+
+        // Apply calibration offset
+        float final_temp = filtered_temp + sensor_offset;
 
         // Reset error counter on successful read
         if (consecutive_errors > 0) {
@@ -127,27 +134,24 @@ void loop_max6675() {
         }
 
         // Periodic success logging (every 1 second)
-        // Disable logging if sTune is running (status == 1) to avoid polluting the serial output
-        // Check buffer space to avoid blocking if Serial is not connected/read
         if (get_var_stune_status() != 1 && Serial.availableForWrite() > 128) {
             if (millis() - last_success_log > 1000) {
-                // Also show raw value for debugging if needed, but let's keep it clean
-                Serial.printf("MAX6675: Temp %.2f°C (Raw: %.2f)\n", temp, raw_temp);
+                // Also show raw value for debugging
+                Serial.printf("MAX6675: Temp %.2f°C (Raw: %.2f)\n", final_temp, raw_temp);
                 last_success_log = millis();
             }
         }
 
-        // Update the global variable only on success
-        set_var_temperature_ma6675(temp);
+        // Update the global variable
+        set_var_temperature_ma6675(final_temp);
     } else {
-        // Handle actual errors (ignore WAIT/busy status if it existed, but here we treat non-OK as error)
+        // Handle actual errors
         consecutive_errors++;
 
         // Immediately mark temperature as invalid to stop PID
         set_var_temperature_ma6675(-999.0f);
 
         // Log errors, but not too frequently
-        // Start logging after 10 consecutive errors, then every 5 seconds
         if (consecutive_errors >= 10 && (millis() - last_error_log) > 5000) {
             Serial.printf("⚠️ MAX6675 Error: %lu consecutive failures (status=0x%02X)\n",
                           consecutive_errors, status);
