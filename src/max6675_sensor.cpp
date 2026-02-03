@@ -92,15 +92,15 @@ void loop_max6675() {
         // Handle actual errors (ignore WAIT/busy status if it existed, but here we treat non-OK as error)
         consecutive_errors++;
 
+        // Immediately mark temperature as invalid to stop PID
+        set_var_temperature_ma6675(-999.0f);
+
         // Log errors, but not too frequently
         // Start logging after 10 consecutive errors, then every 5 seconds
         if (consecutive_errors >= 10 && (millis() - last_error_log) > 5000) {
             Serial.printf("⚠️ MAX6675 Error: %lu consecutive failures (status=0x%02X)\n",
                           consecutive_errors, status);
             last_error_log = millis();
-
-            // Update UI with error value only after persistent failure
-            set_var_temperature_ma6675(-999.0);
         }
     }
 }

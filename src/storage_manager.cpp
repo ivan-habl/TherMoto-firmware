@@ -24,7 +24,7 @@ const uint32_t SAVE_DELAY_MS = 5000;
 
 void storage_init() {
     // Инициализация LittleFS для ассетов
-    if (!LittleFS.begin(true)) {
+    if (!LittleFS.begin(false)) {
         Serial.println("LittleFS Mount Failed");
     } else {
         Serial.println("LittleFS Mounted");

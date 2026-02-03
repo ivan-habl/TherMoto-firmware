@@ -194,6 +194,12 @@ void pid_reset_emergency() {
 }
 
 void pid_loop() {
+    // Check for emergency reset request from UI
+    if (get_var_pid_reset_emergency()) {
+        pid_reset_emergency();
+        set_var_pid_reset_emergency(false);
+    }
+
     // Check for tuning changes
     float cur_kp = get_pid_kp_raw();
     float cur_ki = get_pid_ki_raw();
