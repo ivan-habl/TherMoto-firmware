@@ -75,9 +75,12 @@ void loop_max6675() {
 
         // Periodic success logging (every 1 second)
         // Disable logging if sTune is running (status == 1) to avoid polluting the serial output
-        if (get_var_stune_status() != 1 && (millis() - last_success_log > 1000)) {
-            Serial.printf("MAX6675: Temperature %.2f°C\n", temp);
-            last_success_log = millis();
+        // Check buffer space to avoid blocking if Serial is not connected/read
+        if (get_var_stune_status() != 1 && Serial.availableForWrite() > 128) {
+            if (millis() - last_success_log > 1000) {
+                Serial.printf("MAX6675: Temperature %.2f°C\n", temp);
+                last_success_log = millis();
+            }
         }
 
         // Update the global variable only on success
