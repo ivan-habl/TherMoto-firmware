@@ -12,10 +12,13 @@ static uint32_t consecutive_errors = 0;
 static unsigned long last_error_log = 0;
 static unsigned long last_success_log = 0;
 
-// Filter settings
-// Window size 5 = ~1.25 seconds of history (at 250ms rate).
-// This provides better smoothing for noisy MAX6675 without causing too much lag for the heater.
+// Filter and Timing settings
+#define MAX6675_READ_INTERVAL 350
+
+// Window size 5 = ~1.75 seconds of history (at MAX6675_READ_INTERVAL 350 rate).
+// This provides better smoothing for noisy MAX6675.
 #define FILTER_WINDOW_SIZE 5
+
 static float temp_history[FILTER_WINDOW_SIZE] = {0};
 static uint8_t history_index = 0;
 static bool history_filled = false;
@@ -95,9 +98,9 @@ void setup_max6675() {
 }
 
 void loop_max6675() {
-    // Limit reading frequency to allow sensor conversion (MAX6675 needs ~220ms)
+    // Limit reading frequency to allow sensor conversion (MAX6675 needs ~220ms, user requested 500ms)
     static unsigned long last_read_time = 0;
-    if (millis() - last_read_time < 250) {
+    if (millis() - last_read_time < MAX6675_READ_INTERVAL) {
         return;
     }
     last_read_time = millis();
