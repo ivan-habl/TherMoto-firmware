@@ -24,8 +24,8 @@ static void event_handler_cb_screen_main_screen_main(lv_event_t *e) {
     if (event == LV_EVENT_SCREEN_LOAD_START) {
         // group: encoder_group_screen_main
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
-        lv_group_add_obj(groups.encoder_group_screen_main, objects.target_temperature);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.key_enable_heater_screen_main);
+        lv_group_add_obj(groups.encoder_group_screen_main, objects.target_temperature);
         lv_group_add_obj(groups.encoder_group_screen_main, objects.key_to_settings_page);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
@@ -91,10 +91,10 @@ static void event_handler_cb_screen_setup_screen_setup(lv_event_t *e) {
         lv_group_remove_all_objs(groups.encoder_group_screen_main);
         // group: encoder_group_screen_setup
         lv_group_remove_all_objs(groups.encoder_group_screen_setup);
-        lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_p);
-        lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_i);
-        lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_d);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.switch_stune);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_d);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_i);
+        lv_group_add_obj(groups.encoder_group_screen_setup, objects.k_p);
         lv_group_add_obj(groups.encoder_group_screen_setup, objects.key_to_main_page);
     }
     

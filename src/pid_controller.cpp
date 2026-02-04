@@ -5,6 +5,7 @@
 #include "vars.h"
 #include <Arduino.h>
 #include <QuickPID.h>
+#include <Ticker.h>
 #include <math.h>
 #include <sTune.h>
 
@@ -23,6 +24,10 @@ static float setpoint = 0.0f;
 // Controllers
 static QuickPID pid(&input, &output, &setpoint);
 static sTune tuner(&input, &output, sTune::ZN_PID, sTune::directIP, sTune::printALL);
+
+// Tickers for timer-based control
+static Ticker pidComputeTimer;
+static Ticker pidOutputTimer;
 
 // Autotune state
 static bool stune_active = false;
@@ -131,21 +136,24 @@ static void stune_abort(const char *reason) {
     windowStart = millis();
 }
 
+static inline bool sensor_valid(float t);
+
+// Forward declarations for Ticker callbacks
+static void IRAM_ATTR onPidCompute();
+static void IRAM_ATTR onPidOutput();
+
 void pid_setup() {
     pinMode(PIN_SSR, OUTPUT);
     digitalWrite(PIN_SSR, LOW);
 
     setpoint = (float)get_var_setpoint_temperature();
-    set_var_stune_status(0); // 0 = idle/off
-
-    // PID coefficients are already loaded by storage_manager (in main.cpp)
+    set_var_stune_status(0);
 
     // Use stored tunings if present and valid, else defaults
     float KpS = get_pid_kp_raw();
     float KiS = get_pid_ki_raw();
     float KdS = get_pid_kd_raw();
 
-    // Validate tunings before use
     if (isfinite(KpS) && isfinite(KiS) && isfinite(KdS) && (KpS > 0.0f || KiS > 0.0f || KdS > 0.0f)) {
         pid.SetTunings(KpS, KiS, KdS);
         last_kp = KpS;
@@ -157,7 +165,6 @@ void pid_setup() {
         last_kp = PID_DEFAULT_KP;
         last_ki = PID_DEFAULT_KI;
         last_kd = PID_DEFAULT_KD;
-        // Also update the UI variables to reflect defaults
         set_pid_kp_raw(PID_DEFAULT_KP);
         set_pid_ki_raw(PID_DEFAULT_KI);
         set_pid_kd_raw(PID_DEFAULT_KD);
@@ -169,42 +176,22 @@ void pid_setup() {
 
     windowStart = millis();
     last_valid_temp_time = millis();
+
+    // Start timers
+    pidComputeTimer.attach_ms(200, onPidCompute); // 5 Hz for calculations
+    pidOutputTimer.attach_ms(20, onPidOutput);    // 50 Hz for SSR actuation
+
+    Serial.println("PID Controller: Timer-based control activated (Compute: 200ms, Output: 20ms)");
 }
 
 static inline bool sensor_valid(float t) {
     return t > -100.0f && isfinite(t);
 }
 
-void pid_reset_emergency() {
-    // Требовать 5 последовательных чтений безопасной температуры
-    static uint8_t safe_readings = 0;
-    float current_temp = get_var_temperature_ma6675();
-
-    if (emergency_stop) {
-        if (current_temp < (ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS)) {
-            safe_readings++;
-            if (safe_readings >= 5) {
-                emergency_stop = false;
-                consecutive_sensor_errors = 0;
-                last_valid_temp_time = millis();
-                safe_readings = 0;
-                Serial.printf("✓ Emergency stop reset after 5 safe readings (temp: %.1f°C)\n", current_temp);
-            }
-        } else {
-            safe_readings = 0;
-            Serial.printf("⚠️ Cannot reset emergency: temperature %.1f°C still too high (must be < %.1f°C)\n",
-                          current_temp, ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS);
-        }
-    } else {
-        safe_readings = 0;
-        // Not in emergency, just reset counters
-        consecutive_sensor_errors = 0;
-        last_valid_temp_time = millis();
-        Serial.println("✓ Counters reset (no emergency active)");
-    }
-}
-
-void pid_loop() {
+// ============================================================================
+// PID Computation Callback (200ms interval)
+// ============================================================================
+static void IRAM_ATTR onPidCompute() {
     // Check for emergency reset request from UI
     if (get_var_pid_reset_emergency()) {
         pid_reset_emergency();
@@ -235,9 +222,7 @@ void pid_loop() {
     // Check sensor validity
     if (!sensor_valid(pv)) {
         consecutive_sensor_errors++;
-
-        // Immediate shutdown
-        digitalWrite(PIN_SSR, LOW);
+        output = 0.0f;
         set_var_pid_out(0);
         set_var_pid_duty_percent(0.0f);
         windowStart = millis();
@@ -264,7 +249,7 @@ void pid_loop() {
     if (input > ABSOLUTE_MAX_TEMP) {
         if (!emergency_stop) {
             emergency_stop = true;
-            digitalWrite(PIN_SSR, LOW);
+            output = 0.0f;
             set_var_pid_out(0);
             set_var_pid_duty_percent(0.0f);
             Serial.printf("🚨 EMERGENCY STOP: Temperature %.1f°C exceeds limit %.1f°C\n",
@@ -274,23 +259,21 @@ void pid_loop() {
 
     // Keep SSR off during emergency stop
     if (emergency_stop) {
-        digitalWrite(PIN_SSR, LOW);
+        output = 0.0f;
         set_var_pid_out(0);
         set_var_pid_duty_percent(0.0f);
-        // Emergency stop can only be reset manually via pid_reset_emergency()
         return;
     }
 
-    // Handle sTune autotune if requested (проверяем ПЕРЕД другими условиями!)
+    // Handle sTune autotune if requested
     bool want_autotune = get_var_toggle_stune();
     if (want_autotune && !stune_active) {
-        // Автоматически включаем нагреватель, если он выключен, для запуска "на холодную"
+        // Автоматически включаем нагреватель, если он выключен
         if (!get_var_toggle_heater()) {
             Serial.println("ℹ️ Автотюн: Автоматическое включение нагревателя");
             set_var_toggle_heater(true);
         }
 
-        // Проверяем остальные условия
         if (setpoint <= 0.0f) {
             Serial.println("⚠️ Невозможно запустить автотюн: уставка температуры <= 0");
             set_var_toggle_stune(false);
@@ -304,7 +287,6 @@ void pid_loop() {
     if (stune_active) {
         const char *abort_reason = nullptr;
 
-        // Проверка: пользователь вручную выключил переключатель автотюна
         if (!want_autotune) {
             abort_reason = "переключатель выключен пользователем";
         } else if (!get_var_toggle_heater()) {
@@ -320,28 +302,26 @@ void pid_loop() {
     } else {
         // Обычный режим - проверяем условия для работы PID
         if (!get_var_toggle_heater()) {
-            digitalWrite(PIN_SSR, LOW);
+            output = 0.0f;
             set_var_pid_out(0);
             set_var_pid_duty_percent(0.0f);
-            output = 0.0f;
-            pid.Reset(); // Reset PID integral and derivative terms
+            pid.Reset();
             windowStart = millis();
             return;
         }
 
         if (setpoint <= 0.0f) {
-            digitalWrite(PIN_SSR, LOW);
+            output = 0.0f;
             set_var_pid_out(0);
             set_var_pid_duty_percent(0.0f);
-            output = 0.0f;
-            pid.Reset(); // Reset PID integral and derivative terms
+            pid.Reset();
             windowStart = millis();
             return;
         }
     }
 
     if (stune_active) {
-        // sTune manages SSR via soft PWM on PIN_SSR
+        // sTune manages SSR via soft PWM
         (void)tuner.softPwm(PIN_SSR, input, output, setpoint, STUNE_OUTPUT_SPAN_DEF, stune_debounce);
 
         float time_since_start = (millis() - stune_start_time_ms) / 1000.0f;
@@ -377,8 +357,7 @@ void pid_loop() {
             break;
         }
 
-        // Update UI during autotune (no telemetry to reduce noise)
-        // Show calculated percent as output/STUNE_OUTPUT_SPAN_DEF*100 with rounding to 2 decimals
+        // Update UI during autotune
         float duty_percent = (output / (float)STUNE_OUTPUT_SPAN_DEF) * 100.0f;
         set_var_pid_duty_percent(clamp_percent(duty_percent));
         set_var_pid_out(digitalRead(PIN_SSR) ? 255 : 0);
@@ -387,21 +366,38 @@ void pid_loop() {
     }
 
     // Normal QuickPID time-proportional control
-
-    // ВАЖНО: сначала вычисляем PID, затем получаем термы!
     pid.Compute();
 
     // Вывод данных в Teleplot для визуализации графиков
-    // QuickPID предоставляет методы для получения отдельных составляющих
     float p_term = pid.GetPterm();
     float i_term = pid.GetIterm();
     float d_term = pid.GetDterm();
 
-    // Конвертируем output в проценты для наглядности
     float output_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
-
     teleplot_update_pid(setpoint, input, output_percent, p_term, i_term, d_term);
 
+    // Update UI variable for SSR duty cycle display (%)
+    float duty_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
+    set_var_pid_duty_percent(clamp_percent(duty_percent));
+}
+
+// ============================================================================
+// SSR Output Callback (20ms interval - high-frequency actuation)
+// ============================================================================
+static void IRAM_ATTR onPidOutput() {
+    // Emergency stop overrides everything
+    if (emergency_stop) {
+        digitalWrite(PIN_SSR, LOW);
+        set_var_pid_out(0);
+        return;
+    }
+
+    // During autotune, sTune controls the pin directly in onPidCompute
+    if (stune_active) {
+        return;
+    }
+
+    // Stateless Soft-PWM using modulo arithmetic
     unsigned long now = millis();
     if ((now - windowStart) >= PID_WINDOW_MS) {
         windowStart += PID_WINDOW_MS;
@@ -413,9 +409,34 @@ void pid_loop() {
     unsigned long onTime = (unsigned long)output;
     bool on = ((now - windowStart) < onTime);
     digitalWrite(PIN_SSR, on ? HIGH : LOW);
-
-    // Update UI variable for SSR duty cycle display (%)
-    float duty_percent = (output / (float)PID_WINDOW_MS) * 100.0f;
-    set_var_pid_duty_percent(clamp_percent(duty_percent));
     set_var_pid_out(on ? 255 : 0);
+}
+
+void pid_reset_emergency() {
+    // Требовать 5 последовательных чтений безопасной температуры
+    static uint8_t safe_readings = 0;
+    float current_temp = get_var_temperature_ma6675();
+
+    if (emergency_stop) {
+        if (current_temp < (ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS)) {
+            safe_readings++;
+            if (safe_readings >= 5) {
+                emergency_stop = false;
+                consecutive_sensor_errors = 0;
+                last_valid_temp_time = millis();
+                safe_readings = 0;
+                Serial.printf("✓ Emergency stop reset after 5 safe readings (temp: %.1f°C)\n", current_temp);
+            }
+        } else {
+            safe_readings = 0;
+            Serial.printf("⚠️ Cannot reset emergency: temperature %.1f°C still too high (must be < %.1f°C)\n",
+                          current_temp, ABSOLUTE_MAX_TEMP - EMERGENCY_HYSTERESIS);
+        }
+    } else {
+        safe_readings = 0;
+        // Not in emergency, just reset counters
+        consecutive_sensor_errors = 0;
+        last_valid_temp_time = millis();
+        Serial.println("✓ Counters reset (no emergency active)");
+    }
 }

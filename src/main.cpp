@@ -62,8 +62,8 @@ void loop() {
     storage_tick(); // Проверка отложенного сохранения настроек
     loop_max6675();
 
-    // Цикл ПИД-регулятора: вход = vars.temperature_ma6675, уставка = vars.setpoint_temperature
-    pid_loop();
+    // PID now runs on timers (pidComputeTimer and pidOutputTimer)
+    // No need to call pid_loop() here anymore
 
     // Обновление графиков (берёт текущие значения из переменных UI)
     ui_update_charts((float)get_var_setpoint_temperature(), get_var_temperature_ma6675());
